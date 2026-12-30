@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yumeii's Closet - Kawaii Cosplay Rental</title>
+    <!-- Google Fonts: Mali & Prompt สำหรับสไตล์ Kawaii อ่านง่ายสบายตา -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'kawaii': ['"Mali"', 'cursive', 'sans-serif'],
+                        'body': ['"Prompt"', 'sans-serif'],
+                    },
+                    colors: {
+                        'pastel-pink': '#FFD6E0',
+                        'soft-pink': '#FF9EB5',
+                        'deep-pink': '#E86A8A',
+                        'pastel-blue': '#D4EFFF',
+                        'soft-blue': '#8CCBFF',
+                        'deep-blue': '#5B9BD5',
+                        'cream-white': '#FFFDFD',
+                        'kawaii-ink': '#7E5A75',
+                        'kawaii-muted': '#A6839C',
+                        'kawaii-violet': '#8E6BA8',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFDFD;
+            background-image: 
+                radial-gradient(#FFD6E0 1.2px, transparent 1.2px),
+                radial-gradient(#D4EFFF 1.2px, #FFFDFD 1.2px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            font-family: 'Prompt', sans-serif;
+            color: #7E5A75;
+        }
+        .font-kawaii {
+            font-family: 'Mali', cursive;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border: 2px solid #FFE8EE;
+        }
+        .soft-shadow {
+            box-shadow: 0 8px 24px -6px rgba(255, 158, 181, 0.22), 0 4px 12px -4px rgba(140, 203, 255, 0.18);
+        }
+        .char-card {
+            transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .char-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 26px -6px rgba(255, 158, 181, 0.35);
+            border-color: #FF9EB5;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFF5F8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFC2D1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF9EB5;
+        }
+        .tab-active {
+            background-color: #FFD6E0;
+            color: #D64D70;
+            font-weight: 600;
+        }
+        html {
+            font-size: 17px;
+        }
+        @media (max-width: 767px) {
+            html {
+                font-size: 14.5px;
+            }
+        }
+        /* Splash Screen */
+        #splashScreen {
+            background-color: #FFFDFD;
+            background-image:
+                radial-gradient(circle at 18% 20%, rgba(255, 214, 224, 0.55) 0%, transparent 45%),
+                radial-gradient(circle at 82% 80%, rgba(212, 239, 255, 0.65) 0%, transparent 45%),
+                radial-gradient(#FFD6E0 1.2px, transparent 1.2px);
+            background-size: 100% 100%, 100% 100%, 28px 28px;
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+        }
+        #splashScreen.splash-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        @keyframes mascotFloat {
+            0%, 100% { transform: translateY(0px) rotate(-1.5deg) scale(1); }
+            50% { transform: translateY(-9px) rotate(1.5deg) scale(1.02); }
+        }
+        @keyframes softSparkle {
+            0%, 100% { opacity: 0.45; transform: scale(0.88); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+        .animate-mascot-float {
+            animation: mascotFloat 2.8s ease-in-out infinite;
+        }
+        .animate-sparkle {
+            animation: softSparkle 2s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .animate-mascot-float,
+            .animate-sparkle {
+                animation: none !important;
+                transform: none !important;
+            }
+            #splashScreen {
+                transition: opacity 0.2s ease, visibility 0.2s ease;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-kawaii-ink">
+
+    <!-- SPLASH SCREEN -->
+    <div id="splashScreen" role="status" aria-live="polite"
+         class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center select-none">
+        <div class="max-w-sm w-full glass-card rounded-3xl p-7 sm:p-8 soft-shadow relative overflow-hidden space-y-5">
+            <span class="animate-sparkle absolute top-4 left-5 text-soft-pink text-sm pointer-events-none">
+                <i class="fa-solid fa-heart"></i>
+            </span>
+            <span class="animate-sparkle absolute top-5 right-6 text-soft-blue text-sm pointer-events-none" style="animation-delay: 0.7s;">
+                <i class="fa-solid fa-sparkles"></i>
+            </span>
+            <span class="animate-sparkle absolute bottom-4 right-5 text-pastel-pink text-xs pointer-events-none" style="animation-delay: 1.2s;">
+                <i class="fa-solid fa-star"></i>
+            </span>
+
+            <div class="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-pastel-pink via-white to-pastel-blue opacity-80 blur-md pointer-events-none"></div>
+                <div class="animate-mascot-float relative w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1.5 bg-white/95 border-2 border-pastel-pink shadow-md flex items-center justify-center overflow-hidden">
+                    <img id="splashLogoImg"
+                         src="https://i.postimg.cc/8c0hKGdK/loko.png"
+                         alt="Yumeii's Closet"
+                         onerror="this.src='https://placehold.co/300x300/FFD6E0/E86A8A?text=Yumeii'"
+                         class="w-full h-full object-contain rounded-full">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <h2 class="font-kawaii font-bold text-2xl sm:text-3xl bg-gradient-to-r from-deep-pink via-purple-400 to-deep-blue bg-clip-text text-transparent">
+                    Yumeii's Closet
+                </h2>
+                <p class="font-kawaii font-semibold text-sm sm:text-base text-kawaii-ink">
+                    ยินดีต้อนรับเข้าสู่คลังของยุเหมยน้า &gt;&lt;
+                </p>
+            </div>
+
+            <div id="splashProgressBox" class="space-y-2 pt-1">
+                <div class="flex items-center justify-between text-xs font-kawaii font-semibold px-1">
+                    <span id="splashStatusText" class="text-deep-pink">กำลังเชื่อมต่อฐานข้อมูล ♡</span>
+                    <span id="splashPercentText" class="text-deep-blue">0%</span>
+                </div>
+                <div class="w-full h-3 bg-pink-50 rounded-full p-0.5 border border-pink-200/80 overflow-hidden shadow-inner">
+                    <div id="splashProgressBar"
+                         style="width: 0%;"
+                         class="h-full rounded-full bg-gradient-to-r from-soft-pink via-pink-300 to-soft-blue transition-all duration-150 ease-out">
+                    </div>
+                </div>
+                <p id="splashSlowHint" class="hidden text-[11px] text-amber-600 bg-amber-50/90 border border-amber-200/80 rounded-xl px-3 py-1.5 mt-2">
+                    <i class="fa-solid fa-wifi mr-1"></i> อินเทอร์เน็ตช้ากว่าปกติ กำลังดึงข้อมูลจาก Supabase ให้อยู่นะคะ...
+                </p>
+            </div>
+
+            <div id="splashErrorBox" class="hidden relative z-10 bg-rose-50/95 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
+                <p id="splashErrorText" class="text-xs text-rose-500 font-medium">
+                    ไม่สามารถโหลดข้อมูลร้านได้ในขณะนี้ กรุณาลองใหม่อีกครั้งนะคะ
+                </p>
+                <button type="button" onclick="retryInitialLoad()"
+                        class="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-soft-pink to-deep-pink text-white font-kawaii font-semibold text-xs sm:text-sm shadow-xs hover:opacity-95 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> ลองใหม่อีกครั้ง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- แถบเมนูด้านบนสุด -->
+    <nav class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-pink-100 px-4 py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" 
+                   class="font-kawaii font-bold text-lg text-deep-pink bg-pastel-pink/60 hover:bg-pastel-pink px-4 py-1.5 rounded-full transition flex items-center gap-2 shadow-xs">
+                    <i class="fa-solid fa-house text-sm"></i> Home
+                </a>
+                <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> ออนไลน์
+                </span>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="adminEntryBtn" type="button" onclick="openAdminModal()" 
+                        class="text-xs sm:text-sm font-medium bg-gradient-to-r from-soft-pink to-soft-blue text-white px-4 py-1.5 rounded-full shadow-sm hover:opacity-95 transition flex items-center gap-2 cursor-pointer">
+                    <i id="adminEntryIcon" class="fa-solid fa-lock"></i>
+                    <span id="adminEntryText">หลังบ้านแอดมิน</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- เนื้อหาหลัก -->
+    <main id="top" class="flex-grow max-w-6xl w-full mx-auto px-3.5 sm:px-7 py-6 sm:py-11 space-y-7 sm:space-y-11 overflow-x-hidden">
+
+        <!-- ส่วนหัวร้าน -->
+        <header class="glass-card rounded-3xl p-4 sm:p-8 soft-shadow relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-36 h-36 bg-pastel-blue/40 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-10 -left-10 w-36 h-36 bg-pastel-pink/40 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="relative flex flex-row items-center gap-4 sm:gap-10">
+                <div class="relative flex-shrink-0">
+                    <div class="w-24 h-24 sm:w-40 sm:h-40 rounded-full p-1 sm:p-1.5 bg-gradient-to-tr from-soft-pink via-white to-soft-blue shadow-md">
+                        <img id="shopLogo" 
+                             src="https://i.postimg.cc/8c0hKGdK/loko.png" 
+                             alt="Yumeii's Closet Logo" 
+                             onerror="this.src='https://placehold.co/300x300/FFD6E0/E86A8A?text=Yumeii'"
+                             class="w-full h-full object-cover rounded-full bg-white">
+                    </div>
+                    <span class="absolute bottom-0.5 left-0.5 sm:bottom-1 sm:left-1 bg-pastel-pink text-deep-pink text-[10px] sm:text-xs w-5 h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-xs border border-white">
+                        <i class="fa-solid fa-heart"></i>
+                    </span>
+                    <span class="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 bg-pastel-blue text-deep-blue text-[10px] sm:text-xs w-5 h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-xs border border-white">
+                        <i class="fa-solid fa-cloud"></i>
+                    </span>
+                </div>
+
+                <div class="text-left flex-grow min-w-0 space-y-1.5 sm:space-y-2.5">
+                    <h1 id="shopTitle" class="font-kawaii font-bold text-2xl sm:text-5xl tracking-wide bg-gradient-to-r from-deep-pink via-purple-400 to-deep-blue bg-clip-text text-transparent truncate">
+                        Yumeii's Closet
+                    </h1>
+                    <p class="font-kawaii font-semibold text-base sm:text-2xl text-deep-blue flex items-center justify-start gap-2">
+                        <span id="shopSubtitle">Check Q Rent</span>
+                    </p>
+
+                    <div class="pt-1 sm:pt-2 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-start sm:gap-3">
+                        <a id="btnContactFb" href="javascript:void(0)" onclick="return handleSocialClick(event, 'fb')"
+                           class="group flex items-center justify-between sm:justify-start gap-1 sm:gap-2 bg-blue-50/90 hover:bg-blue-100 border border-blue-200/80 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm transition cursor-pointer no-underline min-w-0">
+                            <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-[8px] sm:text-[10px] font-bold flex-shrink-0">
+                                Fb
+                            </span>
+                            <span id="contactFb" class="font-medium text-deep-blue truncate">-</span>
+                            <i id="iconContactFb" class="fa-regular fa-copy text-[9px] sm:text-xs text-blue-400 group-hover:text-blue-600 flex-shrink-0"></i>
+                        </a>
+
+                        <a id="btnContactLine" href="javascript:void(0)" onclick="return handleSocialClick(event, 'line')" 
+                           class="group flex items-center justify-between sm:justify-start gap-1 sm:gap-2 bg-emerald-50/90 hover:bg-emerald-100 border border-emerald-200/80 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm transition cursor-pointer no-underline min-w-0">
+                            <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[7px] sm:text-[9px] font-bold flex-shrink-0">
+                                line
+                            </span>
+                            <span id="contactLine" class="font-medium text-emerald-600 truncate">-</span>
+                            <i id="iconContactLine" class="fa-regular fa-copy text-[9px] sm:text-xs text-emerald-400 group-hover:text-emerald-600 flex-shrink-0"></i>
+                        </a>
+
+                        <a id="btnContactDc" href="javascript:void(0)" onclick="return handleSocialClick(event, 'dc')" 
+                           class="group flex items-center justify-between sm:justify-start gap-1 sm:gap-2 bg-rose-50/90 hover:bg-rose-100 border border-rose-200/80 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm transition cursor-pointer no-underline min-w-0">
+                            <span class="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-rose-500 text-white text-[8px] sm:text-[9px] font-bold flex items-center justify-center flex-shrink-0">
+                                dc
+                            </span>
+                            <span id="contactDc" class="font-medium text-deep-pink truncate">-</span>
+                            <i id="iconContactDc" class="fa-regular fa-copy text-[9px] sm:text-xs text-rose-400 group-hover:text-rose-600 flex-shrink-0"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- พื้นที่แสดงรายการด้อมและตัวละคร -->
+        <div id="fandomContainer" class="space-y-6 sm:space-y-10"></div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 border-t border-pink-100 bg-white/70 text-center text-xs text-kawaii-muted space-y-1">
+        <p class="font-kawaii text-sm text-deep-pink">♡ Yumeii's Closet — Check Q Rent ♡</p>
+        <p>คลังชุดคอสเพลย์และตารางเช็คคิวเช่าออนไลน์</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: หน้าต่างดูรายละเอียดตัวละคร & ปฏิทินคิวเช่า (สำหรับลูกค้า) -->
+    <!-- ===================================================================== -->
+    <div id="characterModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-pink-950/25 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeCharacterModal()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border-2 border-pastel-pink relative my-auto max-h-[92vh] overflow-y-auto">
+            
+            <!-- แถบบนสุด -->
+            <div class="flex items-center gap-2 mb-4">
+                <div id="charDropdownWrapper" class="relative flex-grow">
+                    <button type="button" onclick="toggleCharDropdown(event)"
+                        class="w-full flex items-center justify-between bg-white border-2 border-pink-200 hover:border-soft-pink rounded-2xl px-4 py-2.5 text-left font-kawaii font-bold text-base sm:text-lg text-deep-pink cursor-pointer shadow-xs transition">
+                        <span id="charDropdownSelectedText" class="truncate">เลือกตัวละคร — Q Rent</span>
+                        <span id="charDropdownArrow" class="text-deep-pink text-sm ml-2 transition-transform duration-200">▼</span>
+                    </button>
+
+                    <div id="charDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 bg-white border-2 border-pink-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+                        <div class="p-2 border-b border-pink-100 bg-pink-50/40">
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass text-xs text-deep-pink absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="charDropdownSearch" oninput="filterCharDropdown(this.value)"
+                                    placeholder="ค้นหาชื่อตัวละคร..."
+                                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-pink-200 rounded-xl focus:outline-none focus:border-soft-pink text-kawaii-ink placeholder-pink-300">
+                            </div>
+                        </div>
+                        <div id="charDropdownList" class="max-h-60 overflow-y-auto p-1.5 space-y-1"></div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCharacterModal()" class="w-10 h-10 flex-shrink-0 rounded-full bg-pink-50 hover:bg-pastel-pink text-deep-pink flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- แถวข้อมูลตัวละคร -->
+            <div class="flex items-center justify-between gap-2.5 sm:gap-4 bg-gradient-to-r from-pink-50/60 via-white to-sky-50/60 border border-pink-100 rounded-2xl p-3 sm:p-4 mb-3">
+                <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                    <div class="w-14 h-14 sm:w-20 sm:h-20 rounded-full p-1 bg-gradient-to-tr from-soft-pink to-soft-blue flex-shrink-0 shadow-xs">
+                        <img id="modalAvatarImg" src="" alt="Character Avatar"
+                             onerror="this.src='https://placehold.co/200x200/FFE4EC/E86A8A?text=Yumeii'"
+                             class="w-full h-full object-cover rounded-full bg-white">
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="modalCharName" class="font-kawaii font-bold text-base sm:text-2xl text-kawaii-violet leading-tight truncate">ชื่อตัวละคร</h3>
+                        <span id="modalFandomBadge" class="inline-block mt-1 text-[10px] sm:text-xs font-medium bg-pastel-blue/80 text-deep-blue px-2.5 sm:px-3 py-0.5 rounded-full truncate max-w-full">ด้อม</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+                    <div class="w-20 sm:w-28 bg-white border-2 border-pink-200/80 rounded-2xl py-1.5 sm:py-2 px-1.5 sm:px-2 text-center shadow-xs">
+                        <p class="text-[10px] sm:text-[11px] font-semibold text-deep-pink">Test</p>
+                        <p id="modalTestPrice" class="font-kawaii font-bold text-base sm:text-xl text-deep-pink leading-snug">-</p>
+                        <p class="text-[9px] sm:text-[10px] font-medium text-pink-300 tracking-wider">2 DAYS</p>
+                    </div>
+                    <div class="w-20 sm:w-28 bg-white border-2 border-sky-200/80 rounded-2xl py-1.5 sm:py-2 px-1.5 sm:px-2 text-center shadow-xs">
+                        <p class="text-[10px] sm:text-[11px] font-semibold text-deep-blue">Priv</p>
+                        <p id="modalPrivPrice" class="font-kawaii font-bold text-base sm:text-xl text-deep-blue leading-snug">-</p>
+                        <p class="text-[9px] sm:text-[10px] font-medium text-sky-300 tracking-wider">3 DAYS</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถบปุ่มรูปปฏิทิน 2 & รูปทั้งหมด -->
+            <div class="flex items-center justify-end gap-2 mb-2">
+                <button id="btnViewCalPhoto2" type="button" onclick="openCalendarPhoto2()"
+                        class="hidden text-xs font-kawaii font-semibold bg-pastel-blue/70 hover:bg-pastel-blue text-deep-blue border border-sky-200 px-3.5 py-1 rounded-full transition items-center gap-1.5 cursor-pointer shadow-xs">
+                    <i class="fa-regular fa-calendar-check"></i> รูปปฏิทิน 2
+                </button>
+                <button type="button" onclick="openAllPhotosModal()"
+                        class="text-xs font-kawaii font-semibold bg-pastel-pink/70 hover:bg-pastel-pink text-deep-pink border border-pink-200 px-3.5 py-1 rounded-full transition flex items-center gap-1.5 cursor-pointer shadow-xs">
+                    <i class="fa-regular fa-images"></i> รูปทั้งหมด
+                </button>
+            </div>
+
+            <!-- ส่วนแสดงรูปภาพตรงกลาง (พร้อมข้อความป้าย 3 จุดที่แอดมินแก้ได้) -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+                <div onclick="openImageLightbox(document.getElementById('modalSignImg').src, (document.getElementById('modalSignLabelText').textContent || 'ป้ายเช่า') + ' - ' + (currentSelectedChar ? currentSelectedChar.name : ''))"
+                     class="col-span-2 cursor-pointer group relative rounded-2xl overflow-hidden border-2 border-pink-100 bg-pink-50/40 h-48 sm:h-72 shadow-xs">
+                    <img id="modalSignImg" src="" alt="ป้ายเช่า"
+                         onerror="this.src='https://placehold.co/600x450/F3E8FF/9333EA?text=ป้ายเช่า'"
+                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <div class="absolute inset-0 bg-pink-900/10 group-hover:bg-pink-900/20 transition"></div>
+                    <span id="modalSignLabelText" class="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 bg-white/95 text-deep-pink font-kawaii font-bold text-[10px] sm:text-xs px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full shadow-xs">
+                        ป้ายเช่า
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 sm:gap-3 h-48 sm:h-72">
+                    <div onclick="openImageLightbox(document.getElementById('modalPic1Img').src, (document.getElementById('modalPic1LabelText').textContent || 'รูป 1') + ' - ' + (currentSelectedChar ? currentSelectedChar.name : ''))"
+                         class="cursor-pointer group relative rounded-2xl overflow-hidden border-2 border-pink-100 bg-pink-50/30 h-[92px] sm:h-[138px] shadow-xs">
+                        <img id="modalPic1Img" src="" alt="รูป 1"
+                             onerror="this.src='https://placehold.co/400x400/FFE4EC/E86A8A?text=รูป+1'"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-pink-900/60 to-transparent p-1.5 sm:p-2 text-center">
+                            <span id="modalPic1LabelText" class="text-white font-kawaii text-[10px] sm:text-xs font-semibold">รูป 1</span>
+                        </div>
+                    </div>
+
+                    <div onclick="openImageLightbox(document.getElementById('modalPic2Img').src, (document.getElementById('modalPic2LabelText').textContent || 'รูป 2') + ' - ' + (currentSelectedChar ? currentSelectedChar.name : ''))"
+                         class="cursor-pointer group relative rounded-2xl overflow-hidden border-2 border-sky-100 bg-sky-50/30 h-[92px] sm:h-[138px] shadow-xs">
+                        <img id="modalPic2Img" src="" alt="รูป 2"
+                             onerror="this.src='https://placehold.co/400x400/E0F4FF/5B9BD5?text=รูป+2'"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sky-900/60 to-transparent p-1.5 sm:p-2 text-center">
+                            <span id="modalPic2LabelText" class="text-white font-kawaii text-[10px] sm:text-xs font-semibold">รูป 2</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ส่วนล่างสุด: ซ้าย (ปฏิทินรายวันแบบกดดูรายละเอียดได้) | ขวา (รายละเอียดชุด) -->
+            <div class="grid grid-cols-12 gap-2.5 sm:gap-3.5">
+                <div class="col-span-6 sm:col-span-6 bg-white border-2 border-sky-100 rounded-2xl p-2.5 sm:p-3.5 flex flex-col justify-between relative">
+                    <div>
+                        <div class="flex items-center justify-between mb-2 relative">
+                            <h4 class="font-kawaii font-bold text-xs sm:text-sm text-deep-blue flex items-center gap-1">
+                                <i class="fa-regular fa-calendar-days"></i> ปฏิทินคิวเช่า
+                            </h4>
+                            <button type="button" id="modalCalendarMonthBtn" onclick="toggleCalendarPicker(event)"
+                                class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold bg-pastel-blue/70 hover:bg-pastel-blue text-deep-blue px-2 sm:px-2.5 py-0.5 rounded-full transition cursor-pointer shadow-xs">
+                                <span id="modalCalendarMonth">ธ.ค. 2026</span>
+                                <i class="fa-solid fa-chevron-down text-[8px] sm:text-[9px]"></i>
+                            </button>
+
+                            <div id="calendarPickerPopover" onclick="event.stopPropagation()"
+                                class="hidden absolute left-0 sm:left-auto sm:right-0 top-7 w-52 sm:w-56 bg-white border-2 border-pink-200 rounded-2xl shadow-xl p-3 z-50">
+                                <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-pink-100">
+                                    <button type="button" onclick="changePickerYear(-1, event)" class="w-6 h-6 rounded-full hover:bg-pink-50 text-deep-pink flex items-center justify-center text-xs cursor-pointer">
+                                        <i class="fa-solid fa-chevron-left"></i>
+                                    </button>
+                                    <span id="pickerYearLabel" class="font-kawaii font-bold text-xs text-kawaii-ink">2026 (พ.ศ. 2569)</span>
+                                    <button type="button" onclick="changePickerYear(1, event)" class="w-6 h-6 rounded-full hover:bg-pink-50 text-deep-pink flex items-center justify-center text-xs cursor-pointer">
+                                        <i class="fa-solid fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                                <div id="pickerMonthGrid" class="grid grid-cols-3 gap-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- ตารางปฏิทินรายวัน -->
+                        <div id="modalCalendarGrid" class="grid grid-cols-7 gap-0.5 sm:gap-1 text-center text-[10px] sm:text-[11px] mb-2"></div>
+
+                        <!-- คำอธิบายสีของปฏิทิน (Legends) -->
+                        <div id="modalCalendarLegends" class="flex flex-wrap gap-1.5 pt-1 pb-2 border-t border-pink-50 text-[10px]"></div>
+                    </div>
+
+                    <!-- กล่องแสดงรายละเอียดของวันที่ลูกค้าคลิกเลือก -->
+                    <div id="modalSelectedDayInfo" class="bg-pink-50/70 border border-pink-100 rounded-xl p-2 text-[11px] text-kawaii-ink">
+                        <span class="text-kawaii-muted"><i class="fa-regular fa-hand-pointer mr-1"></i>กดที่วันที่ในปฏิทินเพื่อดูรายละเอียดสถานะของวันนั้นค่ะ</span>
+                    </div>
+                </div>
+
+                <!-- กล่องขวา: รายละเอียดชุด -->
+                <div class="col-span-6 sm:col-span-6 bg-white border-2 border-pink-100 rounded-2xl p-2.5 sm:p-3.5 flex flex-col">
+                    <h4 class="font-kawaii font-bold text-xs sm:text-sm text-deep-pink mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shirt"></i> รายละเอียดชุด & สิ่งที่ได้
+                    </h4>
+                    <p id="modalDetails" class="flex-grow text-[11px] sm:text-sm text-kawaii-ink bg-pink-50/40 p-2.5 sm:p-3 rounded-xl border border-pink-100/80 leading-relaxed min-h-[120px] whitespace-pre-line">
+                        รายละเอียดชุด...
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL เสริม: ดูรูปขยาย (Lightbox) -->
+    <div id="imageLightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/45 backdrop-blur-xs p-4" onclick="if(event.target===this) closeImageLightbox()">
+        <div class="relative max-w-2xl w-full bg-white rounded-3xl p-3 sm:p-4 shadow-2xl border-2 border-pastel-pink">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <p id="lightboxTitle" class="font-kawaii font-bold text-sm sm:text-base text-deep-pink">รูปภาพตัวอย่าง</p>
+                <button type="button" onclick="closeImageLightbox()" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pastel-pink text-deep-pink flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <img id="lightboxImg" src="" alt="Preview" class="w-full max-h-[75vh] object-contain rounded-2xl bg-pink-50/30">
+        </div>
+    </div>
+
+    <!-- MODAL เสริม: ดูรูปทั้งหมดของชุด -->
+    <div id="allPhotosModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/35 backdrop-blur-xs p-4" onclick="if(event.target===this) closeAllPhotosModal()">
+        <div class="max-w-2xl w-full bg-white rounded-3xl p-4 sm:p-6 shadow-2xl border-2 border-pastel-blue max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-kawaii font-bold text-lg text-deep-blue flex items-center gap-2">
+                    <i class="fa-regular fa-images"></i> รูปภาพทั้งหมดของชุดนี้
+                </h3>
+                <button type="button" onclick="closeAllPhotosModal()" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-pastel-blue text-deep-blue flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="allPhotosGrid" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: หน้าต่างล็อกอินแอดมิน (Supabase Auth) -->
+    <!-- ===================================================================== -->
+    <div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/35 backdrop-blur-xs p-4" onclick="if(event.target===this) closeLoginModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-pastel-pink space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-kawaii font-bold text-xl text-deep-pink flex items-center gap-2">
+                    <i class="fa-solid fa-shield-heart"></i> เข้าสู่ระบบแอดมิน
+                </h2>
+                <button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pastel-pink text-deep-pink flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-kawaii-muted">
+                กรุณาล็อกอินด้วยบัญชีแอดมินที่ได้รับสิทธิ์ในระบบ เพื่อจัดการข้อมูลร้าน ชุดคอสเพลย์ และคิวเช่า
+            </p>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-kawaii-ink mb-1">อีเมลแอดมิน (Email)</label>
+                    <input type="email" id="adminEmailInput" required placeholder="admin@example.com"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-sm text-kawaii-ink">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-kawaii-ink mb-1">รหัสผ่าน (Password)</label>
+                    <div class="relative">
+                        <input type="password" id="adminPasswordInput" required placeholder="••••••••"
+                               class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-sm text-kawaii-ink">
+                        <button type="button" onclick="toggleAdminPasswordVisibility()" title="แสดง/ซ่อนรหัสผ่าน"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-kawaii-muted hover:text-deep-pink transition cursor-pointer">
+                            <i id="adminPasswordEyeIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="loginErrorText" class="hidden text-xs text-rose-500 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+                <button type="submit" id="loginSubmitBtn"
+                        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-soft-pink to-deep-pink text-white font-kawaii font-bold text-sm shadow-sm hover:opacity-95 transition cursor-pointer">
+                    เข้าสู่ระบบหลังบ้าน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ระบบจัดการหลังบ้าน (Admin Panel - เชื่อมต่อ Supabase จริง) -->
+    <!-- ===================================================================== -->
+    <div id="adminModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-pink-950/30 backdrop-blur-xs p-2.5 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeAdminModal()">
+        <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border-2 border-pastel-blue overflow-hidden my-auto flex flex-col max-h-[92vh]">
+            
+            <!-- Header หลังบ้าน -->
+            <div class="bg-gradient-to-r from-pastel-pink/70 via-white to-pastel-blue/70 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-pink-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-kawaii font-bold text-lg sm:text-xl text-deep-pink flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-deep-pink"></i> ระบบจัดการหลังบ้าน (Supabase Live)
+                    </h2>
+                    <p id="adminLoggedUserEmail" class="text-[11px] sm:text-xs text-kawaii-muted">ล็อกอินแล้ว</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="handleAdminLogout()"
+                            class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-500 border border-rose-200 px-3 py-1.5 rounded-full font-medium transition cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i>ออกจากระบบ
+                    </button>
+                    <button type="button" onclick="closeAdminModal()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-pink-50 text-deep-pink flex items-center justify-center shadow-xs transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- แถบแท็บเมนูหลังบ้าน -->
+            <div class="flex border-b border-pink-100 px-3 sm:px-6 pt-2.5 sm:pt-3 gap-1.5 sm:gap-2 bg-pink-50/40 overflow-x-auto">
+                <button type="button" onclick="switchAdminTab('general')" id="tabBtn-general" class="tab-active px-3 sm:px-4 py-1.5 sm:py-2 rounded-t-xl text-xs sm:text-sm transition whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-store mr-1"></i>ข้อมูลร้าน & โลโก้
+                </button>
+                <button type="button" onclick="switchAdminTab('characters')" id="tabBtn-characters" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-t-xl text-xs sm:text-sm text-kawaii-muted hover:bg-pink-50/50 transition whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-users mr-1"></i>จัดการตัวละคร & ปฏิทินคิว
+                </button>
+                <button type="button" onclick="switchAdminTab('fandoms')" id="tabBtn-fandoms" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-t-xl text-xs sm:text-sm text-kawaii-muted hover:bg-pink-50/50 transition whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-folder-plus mr-1"></i>ชื่อด้อม / หมวดหมู่
+                </button>
+            </div>
+
+            <!-- เนื้อหาในแต่ละแท็บ -->
+            <div class="p-3.5 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 flex-grow">
+                
+                <!-- แท็บ 1: ข้อมูลร้าน & โลโก้ & ไอคอนป้ายคิว -->
+                <div id="adminTab-general" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-kawaii-ink mb-1">ชื่อร้าน (Shop Name)</label>
+                            <input type="text" id="editShopName" class="w-full px-3 sm:px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-xs sm:text-sm text-kawaii-ink">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-kawaii-ink mb-1">ข้อความรอง (Subtitle)</label>
+                            <input type="text" id="editShopSubtitle" class="w-full px-3 sm:px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-xs sm:text-sm text-kawaii-ink">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-kawaii-ink mb-1">ลิงก์รูปภาพโลโก้ (URL) หรืออัปโหลดขึ้น Storage</label>
+                        <div class="flex flex-row gap-2">
+                            <input type="text" id="editShopLogo" class="flex-grow min-w-0 px-3 sm:px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-xs sm:text-sm text-kawaii-ink">
+                            <label class="cursor-pointer flex-shrink-0 bg-pastel-blue hover:bg-soft-blue hover:text-white text-deep-blue text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i> เลือกรูปจากเครื่อง
+                                <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- ส่วนจัดการช่องทางการติดต่อ -->
+                    <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-2">
+                        <div class="bg-blue-50/50 border border-blue-200/80 rounded-2xl p-2 sm:p-3 space-y-1.5 sm:space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <label class="text-[11px] sm:text-xs font-semibold text-deep-blue flex items-center gap-1">
+                                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-blue-500 text-white text-[8px] sm:text-[9px] font-bold flex items-center justify-center flex-shrink-0">Fb</span>
+                                    <span class="truncate">Facebook</span>
+                                </label>
+                                <button type="button" onclick="toggleSocialLinkInput('fb')"
+                                    class="text-[10px] sm:text-[11px] bg-white hover:bg-blue-100 text-deep-blue border border-blue-200 px-1.5 sm:px-2.5 py-0.5 rounded-full font-medium transition flex items-center gap-0.5 sm:gap-1 cursor-pointer flex-shrink-0">
+                                    <i class="fa-solid fa-link text-[8px] sm:text-[9px]"></i> ใส่ลิงก์
+                                </button>
+                            </div>
+                            <input type="text" id="editFb" placeholder="ชื่อบัญชี..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-blue-200 focus:outline-none focus:border-soft-blue text-xs sm:text-sm bg-white text-kawaii-ink">
+                            <div id="linkBox-fb" class="pt-0.5">
+                                <input type="url" id="editFbUrl" placeholder="ลิงก์ https://..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-blue-200 focus:outline-none focus:border-soft-blue text-[11px] sm:text-xs bg-white text-kawaii-muted">
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-2 sm:p-3 space-y-1.5 sm:space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <label class="text-[11px] sm:text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 text-white text-[7px] sm:text-[8px] font-bold flex items-center justify-center flex-shrink-0">line</span>
+                                    <span class="truncate">Line</span>
+                                </label>
+                                <button type="button" onclick="toggleSocialLinkInput('line')"
+                                    class="text-[10px] sm:text-[11px] bg-white hover:bg-emerald-100 text-emerald-600 border border-emerald-200 px-1.5 sm:px-2.5 py-0.5 rounded-full font-medium transition flex items-center gap-0.5 sm:gap-1 cursor-pointer flex-shrink-0">
+                                    <i class="fa-solid fa-link text-[8px] sm:text-[9px]"></i> ใส่ลิงก์
+                                </button>
+                            </div>
+                            <input type="text" id="editLine" placeholder="Line ID..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-emerald-200 focus:outline-none focus:border-emerald-400 text-xs sm:text-sm bg-white text-kawaii-ink">
+                            <div id="linkBox-line" class="pt-0.5">
+                                <input type="url" id="editLineUrl" placeholder="ลิงก์ https://..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-emerald-200 focus:outline-none focus:border-emerald-400 text-[11px] sm:text-xs bg-white text-kawaii-muted">
+                            </div>
+                        </div>
+
+                        <div class="bg-rose-50/50 border border-rose-200/80 rounded-2xl p-2 sm:p-3 space-y-1.5 sm:space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <label class="text-[11px] sm:text-xs font-semibold text-deep-pink flex items-center gap-1">
+                                    <span class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-rose-500 text-white text-[8px] sm:text-[9px] font-bold flex items-center justify-center flex-shrink-0">dc</span>
+                                    <span class="truncate">Discord</span>
+                                </label>
+                                <button type="button" onclick="toggleSocialLinkInput('dc')"
+                                    class="text-[10px] sm:text-[11px] bg-white hover:bg-rose-100 text-deep-pink border border-rose-200 px-1.5 sm:px-2.5 py-0.5 rounded-full font-medium transition flex items-center gap-0.5 sm:gap-1 cursor-pointer flex-shrink-0">
+                                    <i class="fa-solid fa-link text-[8px] sm:text-[9px]"></i> ใส่ลิงก์
+                                </button>
+                            </div>
+                            <input type="text" id="editDc" placeholder="ชื่อ Discord..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400 text-xs sm:text-sm bg-white text-kawaii-ink">
+                            <div id="linkBox-dc" class="pt-0.5">
+                                <input type="url" id="editDcUrl" placeholder="ลิงก์ https://..." class="w-full px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-400 text-[11px] sm:text-xs bg-white text-kawaii-muted">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ส่วนจัดการไอคอนป้ายสถานะคิวบนการ์ดชุด -->
+                    <div class="bg-pink-50/40 border border-pink-100 rounded-2xl p-3 sm:p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <h3 class="font-kawaii font-bold text-xs sm:text-sm text-deep-pink flex items-center gap-1.5">
+                                <i class="fa-solid fa-icons"></i> ไอคอนป้ายสถานะคิวบนการ์ดชุด (มุมซ้ายบน)
+                            </h3>
+                            <span class="text-[11px] text-kawaii-muted">เลือกไอคอน อีโมจิ หรืออัปโหลดรูปเล็ก ๆ ได้</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-white border border-pink-200/80 rounded-xl p-2.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-semibold text-deep-pink">ไอคอนตอนติดคิว (... คิว)</label>
+                                    <span id="previewQueueBadgeIcon" class="bg-pink-50 text-deep-pink text-xs font-semibold px-2.5 py-0.5 rounded-full border border-pink-100">
+                                        <i class="fa-regular fa-calendar-xmark mr-1"></i>1 คิว
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap gap-1">
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-regular fa-calendar-xmark')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="ปฏิทิน"><i class="fa-regular fa-calendar-xmark"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-solid fa-heart')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="หัวใจ"><i class="fa-solid fa-heart"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-solid fa-star')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="ดาว"><i class="fa-solid fa-star"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-solid fa-crown')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="มงกุฎ"><i class="fa-solid fa-crown"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-solid fa-ribbon')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="โบว์"><i class="fa-solid fa-ribbon"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', 'fa-solid fa-clock')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink text-deep-pink cursor-pointer" title="นาฬิกา"><i class="fa-solid fa-clock"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', '🎀')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink cursor-pointer">🎀</button>
+                                    <button type="button" onclick="setQuickQueueIcon('busy', '🩷')" class="px-2 py-1 text-xs rounded-lg bg-pink-50 hover:bg-pastel-pink cursor-pointer">🩷</button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="text" id="editQueueBadgeIcon" oninput="updateQueueIconPreviews()" placeholder="เช่น fa-solid fa-heart, 🎀 หรือ URL รูป"
+                                           class="flex-grow min-w-0 px-2.5 py-1 rounded-lg border border-pink-200 text-xs text-kawaii-ink">
+                                    <label class="cursor-pointer flex-shrink-0 bg-pastel-pink/80 hover:bg-pastel-pink text-deep-pink px-2.5 py-1 rounded-lg text-xs font-medium transition" title="อัปโหลดรูปไอคอน">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleQueueIconUpload(event, 'busy')">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="bg-white border border-emerald-200/80 rounded-xl p-2.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-semibold text-emerald-600">ไอคอนตอนคิวว่าง</label>
+                                    <span id="previewQueueEmptyIcon" class="bg-emerald-50 text-emerald-600 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-emerald-100">
+                                        <i class="fa-solid fa-check mr-1"></i>คิวว่าง
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap gap-1">
+                                    <button type="button" onclick="setQuickQueueIcon('empty', 'fa-solid fa-check')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 cursor-pointer" title="ติ๊กถูก"><i class="fa-solid fa-check"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('empty', 'fa-solid fa-sparkles')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 cursor-pointer" title="วิ้งๆ"><i class="fa-solid fa-sparkles"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('empty', 'fa-regular fa-heart')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 cursor-pointer" title="หัวใจ"><i class="fa-regular fa-heart"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('empty', 'fa-solid fa-clover')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 cursor-pointer" title="ใบโคลเวอร์"><i class="fa-solid fa-clover"></i></button>
+                                    <button type="button" onclick="setQuickQueueIcon('empty', '✨')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 cursor-pointer">✨</button>
+                                    <button type="button" onclick="setQuickQueueIcon('empty', '🩵')" class="px-2 py-1 text-xs rounded-lg bg-emerald-50 hover:bg-emerald-100 cursor-pointer">🩵</button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="text" id="editQueueEmptyIcon" oninput="updateQueueIconPreviews()" placeholder="เช่น fa-solid fa-check, ✨ หรือ URL รูป"
+                                           class="flex-grow min-w-0 px-2.5 py-1 rounded-lg border border-emerald-200 text-xs text-kawaii-ink">
+                                    <label class="cursor-pointer flex-shrink-0 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-medium transition" title="อัปโหลดรูปไอคอน">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleQueueIconUpload(event, 'empty')">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-pink-100">
+                        <button type="button" onclick="seedInitialSampleData()" class="text-xs text-deep-blue hover:underline flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-wand-sparkles"></i> เติมข้อมูลชุดตัวอย่างเริ่มต้น (กรณีฐานข้อมูลยังว่าง)
+                        </button>
+                        <button type="button" id="saveGeneralBtn" onclick="saveGeneralSettings()" class="bg-soft-pink hover:bg-deep-pink text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                            บันทึกข้อมูลร้านขึ้นระบบ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- แท็บ 2: จัดการตัวละคร & ปฏิทินคิวเช่า -->
+                <div id="adminTab-characters" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-pink-50 to-sky-50 p-2.5 rounded-2xl border border-pink-100/80">
+                        <div class="flex items-center gap-2.5">
+                            <button type="button" onclick="switchAdminTab('general')" class="text-xs bg-white hover:bg-pastel-pink/60 text-deep-pink border border-pink-200 font-kawaii font-semibold px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                                <i class="fa-solid fa-arrow-left text-[11px]"></i> ย้อนกลับ
+                            </button>
+                            <p class="text-xs text-kawaii-ink font-medium">จัดการชุด ข้อความป้าย รูปภาพ และจิ้มวันในปฏิทินคิว</p>
+                        </div>
+                        <button type="button" onclick="addNewCharacter()" class="bg-soft-pink hover:bg-deep-pink text-white text-xs font-semibold px-4 py-1.5 rounded-full shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> เพิ่มตัวละครใหม่
+                        </button>
+                    </div>
+
+                    <div id="adminCharList" class="space-y-4"></div>
+                </div>
+
+                <!-- แท็บ 3: จัดการชื่อด้อม -->
+                <div id="adminTab-fandoms" class="hidden space-y-4">
+                    <div class="flex gap-2">
+                        <input type="text" id="newFandomName" placeholder="พิมพ์ชื่อด้อมใหม่ เช่น Wuthering Waves, Genshin..." 
+                               class="flex-grow px-3.5 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-sm text-kawaii-ink placeholder-pink-300">
+                        <button type="button" onclick="addNewFandom()" class="bg-soft-pink hover:bg-deep-pink text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                            + เพิ่มด้อม
+                        </button>
+                    </div>
+                    <div id="adminFandomList" class="space-y-2.5"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL เสริมสำหรับแอดมิน: แก้ไขสีและรายละเอียดของวันที่เลือกในปฏิทิน -->
+    <div id="adminDayEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/40 backdrop-blur-xs p-4" onclick="if(event.target===this) closeAdminDayEditor()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-2 border-pastel-blue space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="adminDayEditorTitle" class="font-kawaii font-bold text-base sm:text-lg text-deep-blue">
+                    ตั้งค่าวันที่ในปฏิทิน
+                </h3>
+                <button type="button" onclick="closeAdminDayEditor()" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-pastel-blue text-deep-blue flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-kawaii-ink mb-1.5">เลือกสี / สถานะของวันนี้</label>
+                    <div id="adminDayLegendChoices" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-kawaii-ink mb-1">ข้อมูล / รายละเอียดเพิ่มเติมของวันนี้ (ให้ลูกค้ากดดูได้)</label>
+                    <textarea id="adminDayNoteInput" rows="3" placeholder="เช่น คุณลูกค้า A (เทส 2 วัน), นัดส่งชุดช่วงเช้า, รอทำความสะอาด..."
+                              class="w-full px-3 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-pink text-xs sm:text-sm text-kawaii-ink"></textarea>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-pink-100">
+                <button type="button" onclick="clearAdminCalendarDay()"
+                        class="text-xs text-kawaii-muted hover:text-rose-500 px-3 py-2 rounded-xl hover:bg-rose-50 transition cursor-pointer">
+                    <i class="fa-solid fa-eraser mr-1"></i>ตั้งเป็นวันว่าง (สีปกติ)
+                </button>
+                <button type="button" id="saveAdminDayBtn" onclick="saveAdminCalendarDay()"
+                        class="bg-soft-blue hover:bg-deep-blue text-white text-xs sm:text-sm font-semibold px-5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                    บันทึกวันนี้
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-deep-pink/95 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 border border-pink-200">
+            <span class="w-5 h-5 rounded-full bg-white text-deep-pink flex items-center justify-center text-[10px]">
+                <i class="fa-solid fa-check"></i>
+            </span>
+            <span id="toastMessage">ดำเนินการเรียบร้อย!</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. การตั้งค่าการเชื่อมต่อ Supabase (Client-side Safe)
+        // ==========================================
+        const SUPABASE_URL = 'https://fszhvrxmgorllixjxykp.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xj8coH8XTAtz7udPeOW9NQ_PE3TueTD';
+        const STORAGE_BUCKET = 'closet-images';
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+        // สถานะข้อมูลส่วนกลางของร้าน
+        let storeData = {
+            shopName: "Yumeii's Closet",
+            shopSubtitle: "Check Q Rent",
+            logoUrl: "https://i.postimg.cc/8c0hKGdK/loko.png",
+            queueBadgeIcon: "fa-regular fa-calendar-xmark",
+            queueEmptyIcon: "fa-solid fa-check",
+            socials: {
+                fb: "",
+                fbUrl: "",
+                line: "",
+                lineUrl: "",
+                dc: "",
+                dcUrl: ""
+            },
+            fandoms: [],
+            characters: [],
+            calendarLegends: [],
+            calendarDays: []
+        };
+
+        // สถานะผู้ใช้ปัจจุบัน
+        let currentUser = null;
+        let isAdminUser = false;
+
+        // สถานะหน้าต่างรายละเอียด & ปฏิทิน
+        let currentSelectedChar = null;
+        let selectedCalYear = new Date().getFullYear();
+        let selectedCalMonth = new Date().getMonth();
+        let adminCalYear = new Date().getFullYear();
+        let adminCalMonth = new Date().getMonth();
+
+        // สถานะหน้าต่างแก้ไขวันในปฏิทินของแอดมิน
+        let editingDayCharId = null;
+        let editingDayDateStr = null;
+        let editingDaySelectedLegendId = null;
+
+        // ==========================================
+        // 2. ระบบตรวจสอบสิทธิ์แอดมิน (Supabase Auth + profiles)
+        // ==========================================
+        async function refreshAuthSession() {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                currentUser = session ? session.user : null;
+
+                if (currentUser) {
+                    const { data: profile, error } = await supabaseClient
+                        .from('profiles')
+                        .select('role')
+                        .eq('id', currentUser.id)
+                        .maybeSingle();
+
+                    isAdminUser = Boolean(!error && profile && profile.role === 'admin');
+                } else {
+                    isAdminUser = false;
+                }
+            } catch (e) {
+                currentUser = null;
+                isAdminUser = false;
+            }
+            updateAdminNavButton();
+        }
+
+        function updateAdminNavButton() {
+            const btn = document.getElementById('adminEntryBtn');
+            const icon = document.getElementById('adminEntryIcon');
+            const text = document.getElementById('adminEntryText');
+            const emailLabel = document.getElementById('adminLoggedUserEmail');
+
+            if (!btn || !icon || !text) return;
+
+            if (currentUser && isAdminUser) {
+                icon.className = 'fa-solid fa-sliders';
+                text.textContent = 'จัดการหลังบ้าน';
+                if (emailLabel) emailLabel.textContent = `แอดมิน: ${currentUser.email}`;
+            } else {
+                icon.className = 'fa-solid fa-lock';
+                text.textContent = 'หลังบ้านแอดมิน';
+            }
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('adminEmailInput').value.trim();
+            const password = document.getElementById('adminPasswordInput').value;
+            const errorBox = document.getElementById('loginErrorText');
+            const submitBtn = document.getElementById('loginSubmitBtn');
+
+            errorBox.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'กำลังตรวจสอบ...';
+
+            try {
+                const { error } = await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw error;
+
+                await refreshAuthSession();
+
+                if (!isAdminUser) {
+                    await supabaseClient.auth.signOut();
+                    await refreshAuthSession();
+                    throw new Error('บัญชีนี้ไม่มีสิทธิ์แอดมิน (role ต้องเป็น admin ในตาราง profiles)');
+                }
+
+                closeLoginModal();
+                showToast('เข้าสู่ระบบแอดมินสำเร็จ!');
+                openAdminModal();
+            } catch (err) {
+                errorBox.textContent = err.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'เข้าสู่ระบบหลังบ้าน';
+            }
+        }
+
+        async function handleAdminLogout() {
+            await supabaseClient.auth.signOut();
+            await refreshAuthSession();
+            closeAdminModal();
+            showToast('ออกจากระบบแอดมินแล้ว');
+        }
+
+        function closeLoginModal() {
+            const modal = document.getElementById('loginModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function toggleAdminPasswordVisibility() {
+            const input = document.getElementById('adminPasswordInput');
+            const icon = document.getElementById('adminPasswordEyeIcon');
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+
+        // ==========================================
+        // 3. ดึงข้อมูลทั้งหมดจากฐานข้อมูล Supabase
+        // ==========================================
+        async function fetchStoreDataFromSupabase() {
+            const [
+                settingsRes,
+                fandomsRes,
+                charsRes,
+                photosRes,
+                queuesRes,
+                legendsRes,
+                calDaysRes
+            ] = await Promise.all([
+                supabaseClient.from('store_settings').select('*').eq('id', 1).maybeSingle(),
+                supabaseClient.from('fandoms').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+                supabaseClient.from('characters').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+                supabaseClient.from('character_photos').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+                supabaseClient.from('rental_queues').select('*').order('created_at', { ascending: true }),
+                supabaseClient.from('calendar_legends').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+                supabaseClient.from('character_calendar_days').select('*').order('cal_date', { ascending: true })
+            ]);
+
+            if (settingsRes.error) throw settingsRes.error;
+            if (fandomsRes.error) throw fandomsRes.error;
+            if (charsRes.error) throw charsRes.error;
+            if (photosRes.error) throw photosRes.error;
+            if (queuesRes.error) throw queuesRes.error;
+
+            if (settingsRes.data) {
+                const s = settingsRes.data;
+                storeData.shopName = s.shop_name || "Yumeii's Closet";
+                storeData.shopSubtitle = s.shop_subtitle || "Check Q Rent";
+                storeData.logoUrl = s.logo_url || "https://i.postimg.cc/8c0hKGdK/loko.png";
+                storeData.queueBadgeIcon = s.queue_badge_icon || "fa-regular fa-calendar-xmark";
+                storeData.queueEmptyIcon = s.queue_empty_icon || "fa-solid fa-check";
+                storeData.socials = {
+                    fb: s.fb_name || '',
+                    fbUrl: s.fb_url || '',
+                    line: s.line_name || '',
+                    lineUrl: s.line_url || '',
+                    dc: s.dc_name || '',
+                    dcUrl: s.dc_url || ''
+                };
+            }
+
+            storeData.fandoms = (fandomsRes.data || []).map(f => ({
+                id: f.id,
+                name: f.name,
+                sortOrder: f.sort_order
+            }));
+
+            storeData.calendarLegends = (!legendsRes.error && legendsRes.data) ? legendsRes.data.map(l => ({
+                id: l.id,
+                label: l.label,
+                colorHex: l.color_hex || '#FF9EB5',
+                textColorHex: l.text_color_hex || '#FFFFFF',
+                queueWeight: Number(l.queue_weight || 0),
+                sortOrder: l.sort_order || 0
+            })) : [];
+
+            storeData.calendarDays = (!calDaysRes.error && calDaysRes.data) ? calDaysRes.data.map(d => ({
+                id: d.id,
+                characterId: d.character_id,
+                calDate: d.cal_date,
+                legendId: d.legend_id,
+                note: d.note || ''
+            })) : [];
+
+            const photosByChar = {};
+            (photosRes.data || []).forEach(p => {
+                if (!photosByChar[p.character_id]) photosByChar[p.character_id] = [];
+                photosByChar[p.character_id].push({
+                    id: p.id,
+                    url: p.photo_url,
+                    sortOrder: p.sort_order
+                });
+            });
+
+            const queuesByChar = {};
+            (queuesRes.data || []).forEach(q => {
+                if (!queuesByChar[q.character_id]) queuesByChar[q.character_id] = [];
+                queuesByChar[q.character_id].push({
+                    id: q.id,
+                    date: q.queue_date,
+                    type: q.queue_type,
+                    status: q.status
+                });
+            });
+
+            storeData.characters = (charsRes.data || []).map(c => ({
+                id: c.id,
+                fandomId: c.fandom_id,
+                name: c.name,
+                price: c.price_label || '',
+                image: c.image_url || '',
+                signImage: c.sign_image_url || '',
+                pic2Image: c.pic2_image_url || '',
+                calendarImage: c.calendar_image_url || '',
+                signLabel: c.sign_label || 'ป้ายเช่า',
+                pic1Label: c.pic1_label || 'รูป 1',
+                pic2Label: c.pic2_label || 'รูป 2',
+                details: c.details || '',
+                sortOrder: c.sort_order,
+                extraPhotos: photosByChar[c.id] || [],
+                queues: queuesByChar[c.id] || []
+            }));
+        }
+
+        // ==========================================
+        // 4. ระบบคำนวณคิวอัตโนมัติ (เทส 2 วัน = 1 คิว & ไพร 3 วัน = 1 คิว)
+        // ==========================================
+        function calculateCharacterQueueCount(char) {
+            const days = storeData.calendarDays.filter(d => d.characterId === char.id && d.legendId);
+            if (days.length === 0) return 0;
+
+            let testDays = 0;
+            let privDays = 0;
+
+            days.forEach(d => {
+                const legend = storeData.calendarLegends.find(l => l.id === d.legendId);
+                if (!legend) return;
+                const lbl = (legend.label || '').trim().toLowerCase();
+                if (lbl.includes('เทส') || lbl.includes('test')) {
+                    testDays += 1;
+                } else if (lbl.includes('ไพร') || lbl.includes('priv')) {
+                    privDays += 1;
+                }
+            });
+
+            const testQueues = Math.ceil(testDays / 2);
+            const privQueues = Math.ceil(privDays / 3);
+            return testQueues + privQueues;
+        }
+
+        // ==========================================
+        // 5. อัปโหลดรูปขึ้น Supabase Storage Bucket
+        // ==========================================
+        function compressImageBlob(file, maxWidth = 900, quality = 0.84) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxWidth) {
+                            h = Math.round((h * maxWidth) / w);
+                            w = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        canvas.toBlob((blob) => {
+                            if (blob) resolve(blob);
+                            else reject(new Error('ไม่สามารถบีบอัดรูปภาพได้'));
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadImageToStorage(file, folder = 'general') {
+            if (!isAdminUser) throw new Error('เฉพาะแอดมินเท่านั้นที่อัปโหลดรูปได้');
+            const blob = await compressImageBlob(file, 960, 0.85);
+            const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+            const { error: uploadError } = await supabaseClient.storage
+                .from(STORAGE_BUCKET)
+                .upload(fileName, blob, {
+                    contentType: 'image/jpeg',
+                    upsert: false
+                });
+
+            if (uploadError) throw uploadError;
+
+            const { data } = supabaseClient.storage
+                .from(STORAGE_BUCKET)
+                .getPublicUrl(fileName);
+
+            return data.publicUrl;
+        }
+
+        // ==========================================
+        // 6. แสดงผลหน้าบ้าน (Render Frontend)
+        // ==========================================
+        function normalizeSocialUrl(url) {
+            const trimmed = (url || '').trim();
+            if (!trimmed) return '';
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            return 'https://' + trimmed;
+        }
+
+        function handleSocialClick(event, platform) {
+            const urlKey = platform + 'Url';
+            const link = normalizeSocialUrl(storeData.socials[urlKey]);
+            if (link) {
+                const win = window.open(link, '_blank', 'noopener,noreferrer');
+                if (!win) window.top.location.href = link;
+                if (event) event.preventDefault();
+                return false;
+            }
+            if (event) event.preventDefault();
+            const nameVal = storeData.socials[platform] || '';
+            if (!nameVal) {
+                showToast('ยังไม่ได้ตั้งค่าข้อมูลติดต่อช่องทางนี้');
+                return false;
+            }
+            const labelMap = { fb: 'Facebook', line: 'Line ID', dc: 'Discord' };
+            copyText(nameVal, `คัดลอก ${labelMap[platform] || platform} (${nameVal}) แล้ว!`);
+            return false;
+        }
+
+        function toggleSocialLinkInput(platform) {
+            const box = document.getElementById(`linkBox-${platform}`);
+            const input = document.getElementById(`edit${platform.charAt(0).toUpperCase() + platform.slice(1)}Url`);
+            if (!box) return;
+            box.classList.remove('hidden');
+            if (input) input.focus();
+        }
+
+        function renderBadgeIconHTML(iconValue, fallbackClass) {
+            const val = (iconValue || '').trim() || fallbackClass;
+            if (/^https?:\/\//i.test(val) || val.startsWith('data:image/')) {
+                return `<img src="${escapeHTML(val)}" alt="" class="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain inline-block mr-0.5 sm:mr-1 rounded-xs align-middle">`;
+            }
+            if (val.startsWith('fa-')) {
+                return `<i class="${escapeHTML(val)} mr-0.5 sm:mr-1"></i>`;
+            }
+            return `<span class="mr-0.5 sm:mr-1">${escapeHTML(val)}</span>`;
+        }
+
+        function renderFrontend() {
+            const shopTitleEl = document.getElementById('shopTitle');
+            if (shopTitleEl) shopTitleEl.textContent = storeData.shopName;
+            const shopSubEl = document.getElementById('shopSubtitle');
+            if (shopSubEl) shopSubEl.textContent = storeData.shopSubtitle;
+            const shopLogoEl = document.getElementById('shopLogo');
+            if (shopLogoEl) shopLogoEl.src = storeData.logoUrl;
+
+            const fbEl = document.getElementById('contactFb');
+            if (fbEl) fbEl.textContent = storeData.socials.fb || '-';
+            const lineEl = document.getElementById('contactLine');
+            if (lineEl) lineEl.textContent = storeData.socials.line || '-';
+            const dcEl = document.getElementById('contactDc');
+            if (dcEl) dcEl.textContent = storeData.socials.dc || '-';
+
+            const socialItems = [
+                { key: 'fb', btnId: 'btnContactFb', iconId: 'iconContactFb', color: 'blue' },
+                { key: 'line', btnId: 'btnContactLine', iconId: 'iconContactLine', color: 'emerald' },
+                { key: 'dc', btnId: 'btnContactDc', iconId: 'iconContactDc', color: 'rose' }
+            ];
+            socialItems.forEach(item => {
+                const btn = document.getElementById(item.btnId);
+                const icon = document.getElementById(item.iconId);
+                const link = normalizeSocialUrl(storeData.socials[item.key + 'Url']);
+                if (btn) {
+                    if (link) {
+                        btn.setAttribute('href', link);
+                        btn.setAttribute('target', '_blank');
+                        btn.setAttribute('rel', 'noopener noreferrer');
+                    } else {
+                        btn.setAttribute('href', 'javascript:void(0)');
+                        btn.removeAttribute('target');
+                        btn.removeAttribute('rel');
+                    }
+                }
+                if (icon) {
+                    icon.className = link
+                        ? `fa-solid fa-arrow-up-right-from-square text-[9px] sm:text-xs text-${item.color}-400 group-hover:text-${item.color}-600 flex-shrink-0`
+                        : `fa-regular fa-copy text-[9px] sm:text-xs text-${item.color}-400 group-hover:text-${item.color}-600 flex-shrink-0`;
+                }
+            });
+
+            const container = document.getElementById('fandomContainer');
+            if (!container) return;
+
+            if (storeData.fandoms.length === 0) {
+                container.innerHTML = `
+                    <div class="glass-card rounded-3xl p-8 text-center space-y-3 soft-shadow">
+                        <div class="w-14 h-14 mx-auto rounded-full bg-pastel-pink/60 text-deep-pink flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-shirt"></i>
+                        </div>
+                        <h3 class="font-kawaii font-bold text-lg text-deep-pink">ยังไม่มีรายการชุดในคลังขณะนี้</h3>
+                        <p class="text-xs sm:text-sm text-kawaii-muted">แอดมินสามารถล็อกอินที่ปุ่ม "หลังบ้านแอดมิน" มุมขวาบนเพื่อเพิ่มหมวดหมู่ด้อมและรายการชุดได้เลยค่ะ</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = storeData.fandoms.map((fandom, fIdx) => {
+                const chars = storeData.characters.filter(c => c.fandomId === fandom.id);
+                const isPinkTheme = fIdx % 2 === 0;
+                const badgeBg = isPinkTheme ? 'bg-pastel-pink/70 text-deep-pink' : 'bg-pastel-blue/70 text-deep-blue';
+                const iconClass = isPinkTheme ? 'fa-solid fa-heart' : 'fa-solid fa-star';
+
+                return `
+                    <section class="glass-card rounded-3xl p-3.5 sm:p-7 soft-shadow space-y-3.5 sm:space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-kawaii font-bold text-base sm:text-2xl ${badgeBg} px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full inline-flex items-center gap-2 shadow-2xs">
+                                <i class="${iconClass} text-xs sm:text-sm"></i>
+                                <span>${escapeHTML(fandom.name)}</span>
+                            </h2>
+                            <span class="text-[11px] sm:text-xs text-kawaii-muted">ทั้งหมด ${chars.length} ชุด</span>
+                        </div>
+
+                        ${chars.length === 0 ? `
+                            <div class="text-center py-8 bg-pink-50/40 rounded-2xl border border-dashed border-pink-200 text-sm text-kawaii-muted">
+                                ยังไม่มีตัวละครในหมวดหมู่นี้
+                            </div>
+                        ` : `
+                            <div class="grid grid-cols-4 gap-2 sm:gap-5">
+                                ${chars.map(char => {
+                                    const qCount = calculateCharacterQueueCount(char);
+                                    const busyIconHTML = renderBadgeIconHTML(storeData.queueBadgeIcon, 'fa-regular fa-calendar-xmark');
+                                    const emptyIconHTML = renderBadgeIconHTML(storeData.queueEmptyIcon, 'fa-solid fa-check');
+                                    const badgeText = qCount > 0 ? `${busyIconHTML}${qCount} คิว` : `${emptyIconHTML}คิวว่าง`;
+                                    const badgeColor = qCount > 0 ? 'bg-white/95 text-deep-pink' : 'bg-white/95 text-emerald-500';
+                                    const imgSrc = char.image || 'https://placehold.co/400x530/FFE4EC/E86A8A?text=Yumeii';
+
+                                    return `
+                                        <div class="flex flex-col items-center space-y-1.5 sm:space-y-2.5 min-w-0">
+                                            <div onclick="openCharacterModal('${char.id}')" 
+                                                 class="char-card w-full aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white bg-pink-50 relative cursor-pointer shadow-sm group">
+                                                <img src="${imgSrc}" 
+                                                     alt="${escapeHTML(char.name)}" 
+                                                     onerror="this.src='https://placehold.co/400x530/FFE4EC/E86A8A?text=Yumeii'"
+                                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                                
+                                                <span class="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 ${badgeColor} text-[9px] sm:text-[11px] font-semibold px-1.5 sm:px-2.5 py-0.5 rounded-full shadow-xs inline-flex items-center">
+                                                    ${badgeText}
+                                                </span>
+
+                                                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-pink-950/75 via-pink-900/40 to-transparent p-1.5 sm:p-3 pt-5 sm:pt-8 text-white">
+                                                    <p class="font-kawaii font-bold text-[11px] sm:text-base leading-tight truncate text-pink-50">${escapeHTML(char.name)}</p>
+                                                    <p class="text-[9px] sm:text-[11px] text-pink-200 mt-0.5 flex items-center justify-between gap-1">
+                                                        <span class="truncate">คลิกเช็คคิว</span>
+                                                        <i class="fa-solid fa-chevron-right text-[8px] sm:text-[10px] flex-shrink-0"></i>
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div onclick="openCharacterModal('${char.id}')" 
+                                                 class="cursor-pointer bg-white hover:bg-pastel-pink/40 border border-pink-100 px-1.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-sm font-kawaii font-bold text-deep-pink shadow-2xs transition w-full text-center truncate">
+                                                ${escapeHTML(char.price || 'เช็คคิว')}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </section>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. หน้าต่างดูรายละเอียดตัวละคร & ปฏิทินรายวัน (ลูกค้า)
+        // ==========================================
+        const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+        function formatISODate(year, monthZeroIndexed, day) {
+            const mm = String(monthZeroIndexed + 1).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            return `${year}-${mm}-${dd}`;
+        }
+
+        function formatThaiDateLabel(isoDateStr) {
+            const parts = (isoDateStr || '').split('-');
+            if (parts.length !== 3) return isoDateStr;
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const d = parseInt(parts[2], 10);
+            return `${d} ${THAI_MONTHS_SHORT[m] || ''} ${y}`;
+        }
+
+        function parsePricePair(priceStr) {
+            const nums = (priceStr || '').match(/\d+/g);
+            if (nums && nums.length >= 2) return { test: nums[0], priv: nums[1] };
+            if (nums && nums.length === 1) return { test: nums[0], priv: nums[0] };
+            return { test: '-', priv: '-' };
+        }
+
+        function openCharacterModal(charId) {
+            const char = storeData.characters.find(c => c.id === charId);
+            if (!char) return;
+            currentSelectedChar = char;
+
+            const fandom = storeData.fandoms.find(f => f.id === char.fandomId);
+            document.getElementById('charDropdownSelectedText').textContent = `${char.name} — Q Rent`;
+            document.getElementById('modalAvatarImg').src = char.image || 'https://placehold.co/200x200/FFE4EC/E86A8A?text=Yumeii';
+            document.getElementById('modalCharName').textContent = char.name;
+            document.getElementById('modalFandomBadge').textContent = fandom ? fandom.name : 'หมวดหมู่ทั่วไป';
+
+            const prices = parsePricePair(char.price);
+            document.getElementById('modalTestPrice').textContent = prices.test;
+            document.getElementById('modalPrivPrice').textContent = prices.priv;
+
+            const signUrl = char.signImage && char.signImage.trim() ? char.signImage : `https://placehold.co/600x450/F3E8FF/9333EA?text=${encodeURIComponent(char.signLabel || 'ป้ายเช่า')}`;
+            const pic1Url = char.image && char.image.trim() ? char.image : `https://placehold.co/400x400/FFE4EC/E86A8A?text=${encodeURIComponent(char.pic1Label || 'รูป 1')}`;
+            const pic2Url = char.pic2Image && char.pic2Image.trim() ? char.pic2Image : `https://placehold.co/400x400/E0F4FF/5B9BD5?text=${encodeURIComponent(char.pic2Label || 'รูป 2')}`;
+
+            document.getElementById('modalSignImg').src = signUrl;
+            document.getElementById('modalPic1Img').src = pic1Url;
+            document.getElementById('modalPic2Img').src = pic2Url;
+
+            document.getElementById('modalSignLabelText').textContent = char.signLabel || 'ป้ายเช่า';
+            document.getElementById('modalPic1LabelText').textContent = char.pic1Label || 'รูป 1';
+            document.getElementById('modalPic2LabelText').textContent = char.pic2Label || 'รูป 2';
+            document.getElementById('modalDetails').textContent = char.details || 'ไม่มีรายละเอียดเพิ่มเติม';
+
+            const btnCal2 = document.getElementById('btnViewCalPhoto2');
+            if (btnCal2) {
+                if (char.calendarImage && char.calendarImage.trim()) {
+                    btnCal2.classList.remove('hidden');
+                    btnCal2.classList.add('inline-flex');
+                } else {
+                    btnCal2.classList.add('hidden');
+                    btnCal2.classList.remove('inline-flex');
+                }
+            }
+
+            const now = new Date();
+            selectedCalYear = now.getFullYear();
+            selectedCalMonth = now.getMonth();
+
+            document.getElementById('modalSelectedDayInfo').innerHTML = `<span class="text-kawaii-muted"><i class="fa-regular fa-hand-pointer mr-1"></i>กดที่วันที่ในปฏิทินเพื่อดูรายละเอียดสถานะของวันนั้นค่ะ</span>`;
+
+            renderCharacterCalendar(char);
+            renderCharDropdownList('');
+
+            const modal = document.getElementById('characterModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openCalendarPhoto2() {
+            if (!currentSelectedChar || !currentSelectedChar.calendarImage) return;
+            openImageLightbox(currentSelectedChar.calendarImage, `รูปปฏิทิน 2 - ${currentSelectedChar.name}`);
+        }
+
+        function closeCharacterModal() {
+            const modal = document.getElementById('characterModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            closeCharDropdown();
+            const calPopover = document.getElementById('calendarPickerPopover');
+            if (calPopover) calPopover.classList.add('hidden');
+        }
+
+        function toggleCharDropdown(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('charDropdownMenu');
+            const arrow = document.getElementById('charDropdownArrow');
+            const isHidden = menu.classList.contains('hidden');
+            if (isHidden) {
+                menu.classList.remove('hidden');
+                if (arrow) arrow.style.transform = 'rotate(180deg)';
+                const searchInput = document.getElementById('charDropdownSearch');
+                if (searchInput) {
+                    searchInput.value = '';
+                    renderCharDropdownList('');
+                    setTimeout(() => searchInput.focus(), 50);
+                }
+            } else {
+                closeCharDropdown();
+            }
+        }
+
+        function closeCharDropdown() {
+            const menu = document.getElementById('charDropdownMenu');
+            const arrow = document.getElementById('charDropdownArrow');
+            if (menu) menu.classList.add('hidden');
+            if (arrow) arrow.style.transform = 'rotate(0deg)';
+        }
+
+        function filterCharDropdown(query) {
+            renderCharDropdownList(query);
+        }
+
+        function renderCharDropdownList(query) {
+            const listEl = document.getElementById('charDropdownList');
+            if (!listEl) return;
+            const q = (query || '').toLowerCase().trim();
+            const filtered = storeData.characters.filter(c => {
+                const f = storeData.fandoms.find(item => item.id === c.fandomId);
+                const fName = f ? f.name.toLowerCase() : '';
+                return c.name.toLowerCase().includes(q) || fName.includes(q);
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-kawaii-muted text-center py-3">ไม่พบตัวละครที่ค้นหา</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(c => {
+                const isSelected = currentSelectedChar && currentSelectedChar.id === c.id;
+                const fandom = storeData.fandoms.find(f => f.id === c.fandomId);
+                return `
+                    <button type="button" onclick="selectCharacterFromDropdown('${c.id}')"
+                        class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-pastel-pink/60 text-deep-pink font-bold' : 'hover:bg-pink-50/70 text-kawaii-ink'}">
+                        <img src="${c.image || 'https://placehold.co/100x100/FFE4EC/E86A8A?text=Yumeii'}" alt="${escapeHTML(c.name)}" onerror="this.src='https://placehold.co/100x100/FFE4EC/E86A8A?text=Yumeii'" class="w-8 h-8 rounded-full object-cover border border-pink-200 flex-shrink-0 bg-white">
+                        <div class="min-w-0 flex-grow">
+                            <p class="text-xs sm:text-sm truncate">${escapeHTML(c.name)}</p>
+                            <p class="text-[10px] text-kawaii-muted truncate">${escapeHTML(fandom ? fandom.name : '')}</p>
+                        </div>
+                        ${isSelected ? '<i class="fa-solid fa-check text-xs text-deep-pink"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCharacterFromDropdown(charId) {
+            closeCharDropdown();
+            openCharacterModal(charId);
+        }
+
+        function renderCharacterCalendar(char) {
+            document.getElementById('modalCalendarMonth').textContent = `${THAI_MONTHS_SHORT[selectedCalMonth]} ${selectedCalYear}`;
+
+            const daysHeader = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+            const firstDayOfMonth = new Date(selectedCalYear, selectedCalMonth, 1).getDay();
+            const daysInMonth = new Date(selectedCalYear, selectedCalMonth + 1, 0).getDate();
+
+            const charDayMap = {};
+            storeData.calendarDays
+                .filter(d => d.characterId === char.id)
+                .forEach(d => {
+                    charDayMap[d.calDate] = d;
+                });
+
+            let gridHTML = daysHeader.map(d => `<div class="text-[10px] font-semibold text-kawaii-muted py-0.5">${d}</div>`).join('');
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                gridHTML += `<div></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const isoDate = formatISODate(selectedCalYear, selectedCalMonth, d);
+                const dayRecord = charDayMap[isoDate];
+                const legend = dayRecord && dayRecord.legendId
+                    ? storeData.calendarLegends.find(l => l.id === dayRecord.legendId)
+                    : null;
+
+                let styleAttr = '';
+                let classNames = 'py-1 rounded-lg font-medium cursor-pointer transition hover:scale-105 ';
+                if (legend) {
+                    styleAttr = `style="background-color: ${escapeHTML(legend.colorHex)}; color: ${escapeHTML(legend.textColorHex)};"`;
+                    classNames += 'font-bold shadow-2xs';
+                } else {
+                    classNames += 'bg-pink-50/60 text-kawaii-ink hover:bg-pink-100/80';
+                }
+
+                gridHTML += `
+                    <button type="button" onclick="inspectPublicCalendarDay('${isoDate}')" ${styleAttr} class="${classNames}">
+                        ${d}
+                    </button>
+                `;
+            }
+            document.getElementById('modalCalendarGrid').innerHTML = gridHTML;
+
+            const legendsEl = document.getElementById('modalCalendarLegends');
+            if (legendsEl) {
+                const legendBadges = storeData.calendarLegends.map(l => `
+                    <span class="inline-flex items-center gap-1 bg-white border border-pink-100 px-2 py-0.5 rounded-full text-kawaii-ink">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${escapeHTML(l.colorHex)};"></span>
+                        <span>${escapeHTML(l.label)}</span>
+                    </span>
+                `).join('');
+
+                legendsEl.innerHTML = legendBadges + `
+                    <span class="inline-flex items-center gap-1 bg-white border border-pink-100 px-2 py-0.5 rounded-full text-kawaii-muted">
+                        <span class="w-2.5 h-2.5 rounded-full bg-pink-100 border border-pink-200 flex-shrink-0"></span>
+                        <span>วันว่าง</span>
+                    </span>
+                `;
+            }
+        }
+
+        function inspectPublicCalendarDay(isoDate) {
+            if (!currentSelectedChar) return;
+            const infoBox = document.getElementById('modalSelectedDayInfo');
+            if (!infoBox) return;
+
+            const dayRecord = storeData.calendarDays.find(d => d.characterId === currentSelectedChar.id && d.calDate === isoDate);
+            const legend = dayRecord && dayRecord.legendId
+                ? storeData.calendarLegends.find(l => l.id === dayRecord.legendId)
+                : null;
+
+            const thaiDate = formatThaiDateLabel(isoDate);
+
+            if (!legend && (!dayRecord || !dayRecord.note)) {
+                infoBox.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-kawaii font-bold text-deep-blue">${thaiDate}</span>
+                        <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full">วันว่างพร้อมเช่า</span>
+                    </div>
+                `;
+                return;
+            }
+
+            const statusBadge = legend
+                ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs" style="background-color: ${escapeHTML(legend.colorHex)}; color: ${escapeHTML(legend.textColorHex)};">${escapeHTML(legend.label)}</span>`
+                : `<span class="text-[10px] font-semibold bg-pink-100 text-deep-pink px-2 py-0.5 rounded-full">มีบันทึก</span>`;
+
+            const noteHTML = (dayRecord && dayRecord.note)
+                ? `<p class="mt-1 text-kawaii-ink bg-white/90 px-2 py-1 rounded-lg border border-pink-100">${escapeHTML(dayRecord.note)}</p>`
+                : '';
+
+            infoBox.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-kawaii font-bold text-deep-pink">${thaiDate}</span>
+                    ${statusBadge}
+                </div>
+                ${noteHTML}
+            `;
+        }
+
+        function toggleCalendarPicker(event) {
+            if (event) event.stopPropagation();
+            const popover = document.getElementById('calendarPickerPopover');
+            if (!popover) return;
+            if (popover.classList.contains('hidden')) {
+                renderCalendarPicker();
+                popover.classList.remove('hidden');
+            } else {
+                popover.classList.add('hidden');
+            }
+        }
+
+        function changePickerYear(delta, event) {
+            if (event) event.stopPropagation();
+            selectedCalYear += delta;
+            renderCalendarPicker();
+            if (currentSelectedChar) renderCharacterCalendar(currentSelectedChar);
+        }
+
+        function renderCalendarPicker() {
+            const yearLabel = document.getElementById('pickerYearLabel');
+            if (yearLabel) yearLabel.textContent = `${selectedCalYear} (พ.ศ. ${selectedCalYear + 543})`;
+            const grid = document.getElementById('pickerMonthGrid');
+            if (!grid) return;
+            grid.innerHTML = THAI_MONTHS_SHORT.map((mName, mIdx) => {
+                const isSelected = mIdx === selectedCalMonth;
+                return `
+                    <button type="button" onclick="selectCalendarMonth(${mIdx}, event)"
+                        class="py-1.5 rounded-xl text-xs font-kawaii font-semibold transition cursor-pointer ${isSelected ? 'bg-soft-pink text-white shadow-2xs' : 'hover:bg-pink-50 text-kawaii-ink'}">
+                        ${mName}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCalendarMonth(monthIdx, event) {
+            if (event) event.stopPropagation();
+            selectedCalMonth = monthIdx;
+            const popover = document.getElementById('calendarPickerPopover');
+            if (popover) popover.classList.add('hidden');
+            if (currentSelectedChar) renderCharacterCalendar(currentSelectedChar);
+        }
+
+        function openImageLightbox(src, title) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxTitle').textContent = title || 'รูปภาพตัวอย่าง';
+            const lb = document.getElementById('imageLightbox');
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        }
+
+        function closeImageLightbox() {
+            const lb = document.getElementById('imageLightbox');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        }
+
+        function openAllPhotosModal() {
+            if (!currentSelectedChar) return;
+            const signUrl = document.getElementById('modalSignImg').src;
+            const pic1Url = document.getElementById('modalPic1Img').src;
+            const pic2Url = document.getElementById('modalPic2Img').src;
+
+            const photos = [
+                { label: currentSelectedChar.signLabel || 'ป้ายเช่า', url: signUrl },
+                { label: currentSelectedChar.pic1Label || 'รูป 1', url: pic1Url },
+                { label: currentSelectedChar.pic2Label || 'รูป 2', url: pic2Url }
+            ];
+
+            if (currentSelectedChar.calendarImage && currentSelectedChar.calendarImage.trim()) {
+                photos.push({
+                    label: 'รูปปฏิทิน 2',
+                    url: currentSelectedChar.calendarImage.trim()
+                });
+            }
+
+            if (Array.isArray(currentSelectedChar.extraPhotos)) {
+                currentSelectedChar.extraPhotos.forEach((pObj, idx) => {
+                    if (pObj && pObj.url && pObj.url.trim()) {
+                        photos.push({
+                            label: `รูปเพิ่มเติม ${idx + 1}`,
+                            url: pObj.url.trim()
+                        });
+                    }
+                });
+            }
+
+            document.getElementById('allPhotosGrid').innerHTML = photos.map(p => `
+                <div onclick="openImageLightbox('${p.url}', '${escapeHTML(p.label)} - ${escapeHTML(currentSelectedChar.name)}')"
+                     class="cursor-pointer group rounded-2xl overflow-hidden border-2 border-pink-100 bg-pink-50/30 shadow-xs">
+                    <div class="aspect-square overflow-hidden">
+                        <img src="${p.url}" alt="${escapeHTML(p.label)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <p class="text-center font-kawaii font-bold text-xs text-deep-pink py-2 bg-white">${escapeHTML(p.label)}</p>
+                </div>
+            `).join('');
+
+            const modal = document.getElementById('allPhotosModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAllPhotosModal() {
+            const modal = document.getElementById('allPhotosModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 8. ระบบหลังบ้านแอดมิน (CRUD บน Supabase)
+        // ==========================================
+        async function openAdminModal() {
+            await refreshAuthSession();
+            if (!currentUser || !isAdminUser) {
+                const loginModal = document.getElementById('loginModal');
+                loginModal.classList.remove('hidden');
+                loginModal.classList.add('flex');
+                return;
+            }
+            loadAdminForms();
+            const modal = document.getElementById('adminModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            const modal = document.getElementById('adminModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchAdminTab(tabName) {
+            ['general', 'characters', 'fandoms'].forEach(t => {
+                const panel = document.getElementById(`adminTab-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (panel) {
+                    if (t === tabName) panel.classList.remove('hidden');
+                    else panel.classList.add('hidden');
+                }
+                if (btn) {
+                    if (t === tabName) {
+                        btn.classList.add('tab-active');
+                        btn.classList.remove('text-kawaii-muted');
+                    } else {
+                        btn.classList.remove('tab-active');
+                        btn.classList.add('text-kawaii-muted');
+                    }
+                }
+            });
+            loadAdminForms();
+        }
+
+        function updateQueueIconPreviews() {
+            const busyVal = document.getElementById('editQueueBadgeIcon')?.value || 'fa-regular fa-calendar-xmark';
+            const emptyVal = document.getElementById('editQueueEmptyIcon')?.value || 'fa-solid fa-check';
+            const busyPreview = document.getElementById('previewQueueBadgeIcon');
+            const emptyPreview = document.getElementById('previewQueueEmptyIcon');
+            if (busyPreview) {
+                busyPreview.innerHTML = `${renderBadgeIconHTML(busyVal, 'fa-regular fa-calendar-xmark')}1 คิว`;
+            }
+            if (emptyPreview) {
+                emptyPreview.innerHTML = `${renderBadgeIconHTML(emptyVal, 'fa-solid fa-check')}คิวว่าง`;
+            }
+        }
+
+        function setQuickQueueIcon(type, val) {
+            const targetId = type === 'busy' ? 'editQueueBadgeIcon' : 'editQueueEmptyIcon';
+            const input = document.getElementById(targetId);
+            if (input) {
+                input.value = val;
+                updateQueueIconPreviews();
+            }
+        }
+
+        async function handleQueueIconUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                showToast('กำลังอัปโหลดไอคอน...');
+                const publicUrl = await uploadImageToStorage(file, 'icons');
+                const targetId = type === 'busy' ? 'editQueueBadgeIcon' : 'editQueueEmptyIcon';
+                const input = document.getElementById(targetId);
+                if (input) input.value = publicUrl;
+                updateQueueIconPreviews();
+                showToast('อัปโหลดไอคอนเรียบร้อยแล้ว กดบันทึกข้อมูลร้านเพื่อใช้งาน');
+            } catch (err) {
+                showToast('อัปโหลดไม่สำเร็จ: ' + err.message);
+            }
+            event.target.value = '';
+        }
+
+        async function saveGeneralSettings() {
+            const btn = document.getElementById('saveGeneralBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'กำลังบันทึก...';
+            }
+            try {
+                const payload = {
+                    shop_name: document.getElementById('editShopName').value.trim() || "Yumeii's Closet",
+                    shop_subtitle: document.getElementById('editShopSubtitle').value.trim() || "Check Q Rent",
+                    logo_url: document.getElementById('editShopLogo').value.trim() || "https://i.postimg.cc/8c0hKGdK/loko.png",
+                    queue_badge_icon: document.getElementById('editQueueBadgeIcon').value.trim() || 'fa-regular fa-calendar-xmark',
+                    queue_empty_icon: document.getElementById('editQueueEmptyIcon').value.trim() || 'fa-solid fa-check',
+                    fb_name: document.getElementById('editFb').value.trim(),
+                    fb_url: document.getElementById('editFbUrl').value.trim(),
+                    line_name: document.getElementById('editLine').value.trim(),
+                    line_url: document.getElementById('editLineUrl').value.trim(),
+                    dc_name: document.getElementById('editDc').value.trim(),
+                    dc_url: document.getElementById('editDcUrl').value.trim()
+                };
+
+                const { error } = await supabaseClient
+                    .from('store_settings')
+                    .update(payload)
+                    .eq('id', 1);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                showToast('บันทึกข้อมูลร้านขึ้น Supabase เรียบร้อยแล้ว!');
+            } catch (err) {
+                showToast('บันทึกไม่สำเร็จ: ' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'บันทึกข้อมูลร้านขึ้นระบบ';
+                }
+            }
+        }
+
+        async function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                showToast('กำลังอัปโหลดโลโก้...');
+                const publicUrl = await uploadImageToStorage(file, 'logo');
+                document.getElementById('editShopLogo').value = publicUrl;
+                await saveGeneralSettings();
+            } catch (err) {
+                showToast('อัปโหลดโลโก้ไม่สำเร็จ: ' + err.message);
+            }
+            event.target.value = '';
+        }
+
+        async function handleCharImageUpload(event, charId, fieldKey) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const colMap = {
+                image: 'image_url',
+                signImage: 'sign_image_url',
+                pic2Image: 'pic2_image_url',
+                calendarImage: 'calendar_image_url'
+            };
+            const dbCol = colMap[fieldKey];
+            if (!dbCol) return;
+
+            try {
+                showToast('กำลังอัปโหลดรูปภาพ...');
+                const publicUrl = await uploadImageToStorage(file, `characters/${charId}`);
+
+                const { error } = await supabaseClient
+                    .from('characters')
+                    .update({ [dbCol]: publicUrl })
+                    .eq('id', charId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('อัปโหลดและบันทึกรูปภาพเรียบร้อยแล้ว!');
+            } catch (err) {
+                showToast('อัปโหลดรูปไม่สำเร็จ: ' + err.message);
+            }
+            event.target.value = '';
+        }
+
+        async function handleAddExtraPhotosUpload(event, charId) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            const char = storeData.characters.find(c => c.id === charId);
+            if (!char) return;
+
+            const remaining = 5 - char.extraPhotos.length;
+            if (remaining <= 0) {
+                showToast('เพิ่มรูปเพิ่มเติมได้สูงสุด 5 รูปต่อชุดค่ะ');
+                event.target.value = '';
+                return;
+            }
+
+            try {
+                showToast('กำลังอัปโหลดรูปเพิ่มเติม...');
+                const selectedFiles = files.slice(0, remaining);
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const publicUrl = await uploadImageToStorage(selectedFiles[i], `characters/${charId}/extra`);
+                    const { error } = await supabaseClient
+                        .from('character_photos')
+                        .insert({
+                            character_id: charId,
+                            photo_url: publicUrl,
+                            sort_order: char.extraPhotos.length + i + 1
+                        });
+                    if (error) throw error;
+                }
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('อัปโหลดรูปเพิ่มเติมเรียบร้อยแล้ว!');
+            } catch (err) {
+                showToast('อัปโหลดไม่สำเร็จ: ' + err.message);
+            }
+            event.target.value = '';
+        }
+
+        async function removeExtraPhoto(photoId) {
+            try {
+                const { error } = await supabaseClient
+                    .from('character_photos')
+                    .delete()
+                    .eq('id', photoId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('ลบรูปเพิ่มเติมแล้ว');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        function loadAdminForms() {
+            document.getElementById('editShopName').value = storeData.shopName;
+            document.getElementById('editShopSubtitle').value = storeData.shopSubtitle;
+            document.getElementById('editShopLogo').value = storeData.logoUrl;
+            const busyIconEl = document.getElementById('editQueueBadgeIcon');
+            if (busyIconEl) busyIconEl.value = storeData.queueBadgeIcon || 'fa-regular fa-calendar-xmark';
+            const emptyIconEl = document.getElementById('editQueueEmptyIcon');
+            if (emptyIconEl) emptyIconEl.value = storeData.queueEmptyIcon || 'fa-solid fa-check';
+            updateQueueIconPreviews();
+            document.getElementById('editFb').value = storeData.socials.fb || '';
+            document.getElementById('editFbUrl').value = storeData.socials.fbUrl || '';
+            document.getElementById('editLine').value = storeData.socials.line || '';
+            document.getElementById('editLineUrl').value = storeData.socials.lineUrl || '';
+            document.getElementById('editDc').value = storeData.socials.dc || '';
+            document.getElementById('editDcUrl').value = storeData.socials.dcUrl || '';
+
+            // รายการชื่อด้อม
+            const fandomList = document.getElementById('adminFandomList');
+            fandomList.innerHTML = storeData.fandoms.map((f, idx) => `
+                <div class="flex items-center gap-3 bg-pink-50/40 p-3 rounded-2xl border border-pink-100">
+                    <span class="w-8 h-8 rounded-full bg-pastel-blue text-deep-blue font-bold text-xs flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                    <input type="text" value="${escapeHTML(f.name)}" onchange="updateFandomName('${f.id}', this.value)"
+                           class="flex-grow px-3 py-2 rounded-xl border border-pink-200 focus:outline-none focus:border-soft-blue text-sm bg-white text-kawaii-ink">
+                    <button type="button" onclick="deleteFandom('${f.id}')" class="text-rose-400 hover:text-rose-500 p-2 rounded-xl hover:bg-rose-50 transition cursor-pointer" title="ลบหมวดหมู่">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('') || '<p class="text-xs text-kawaii-muted text-center py-4">ยังไม่มีหมวดหมู่ด้อม กดเพิ่มด้านบนได้เลยค่ะ</p>';
+
+            // รายการตัวละคร & ปฏิทินรายวัน
+            const charList = document.getElementById('adminCharList');
+            charList.innerHTML = storeData.characters.map((c, idx) => `
+                <div id="admin-char-card-${c.id}" class="bg-gradient-to-br from-pink-50/70 via-white to-sky-50/70 border border-pink-100/90 rounded-2xl p-4 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-pink-100/80">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-kawaii font-bold text-deep-pink bg-pastel-pink/60 px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-sparkles text-[10px]"></i> ชุดที่ #${idx + 1} • ${escapeHTML(c.name)}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="confirmCharacterCard('${c.id}')" class="text-xs bg-emerald-400 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-full transition font-semibold shadow-2xs flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> ยืนยันข้อมูล
+                            </button>
+                            <button type="button" onclick="deleteCharacter('${c.id}')" class="text-xs text-rose-400 hover:text-rose-500 hover:bg-rose-50 px-2.5 py-1 rounded-full transition font-medium cursor-pointer">
+                                <i class="fa-solid fa-trash-can mr-1"></i>ลบชุดนี้
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-row gap-2.5 sm:gap-4 items-start">
+                        <div class="w-24 sm:w-36 flex-shrink-0 flex flex-col items-center gap-1.5 sm:gap-2">
+                            <img id="admin-preview-${c.id}" src="${c.image || 'https://placehold.co/400x530/FFE4EC/E86A8A?text=Yumeii'}" onerror="this.src='https://placehold.co/400x530/FFE4EC/E86A8A?text=Yumeii'" class="w-24 h-32 sm:w-36 sm:h-48 object-cover rounded-2xl border-2 border-pink-200 bg-white shadow-sm">
+                            <label class="cursor-pointer text-[11px] sm:text-xs font-medium bg-pastel-pink/70 border border-pink-200 hover:bg-pastel-pink text-deep-pink px-2 sm:px-3 py-1 sm:py-1.5 rounded-full w-full text-center transition">
+                                <i class="fa-solid fa-camera mr-1"></i>อัปโหลดรูปหลัก
+                                <input type="file" accept="image/*" class="hidden" onchange="handleCharImageUpload(event, '${c.id}', 'image')">
+                            </label>
+                        </div>
+
+                        <div class="flex-grow min-w-0 grid grid-cols-2 gap-2 sm:gap-2.5">
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-pink mb-1">ชื่อตัวละคร</label>
+                                <input type="text" id="admin-name-${c.id}" value="${escapeHTML(c.name)}" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-pink-200/80 focus:outline-none focus:border-soft-pink text-xs sm:text-sm bg-white/90 text-kawaii-ink">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-blue mb-1">หมวดหมู่ (ด้อม)</label>
+                                <select id="admin-fandom-${c.id}" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-sky-200/80 focus:outline-none focus:border-soft-blue text-xs sm:text-sm bg-white/90 text-kawaii-ink">
+                                    ${storeData.fandoms.map(f => `<option value="${f.id}" ${f.id === c.fandomId ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-pink mb-1">ราคาเช่า (เช่น T450 / P550)</label>
+                                <input type="text" id="admin-price-${c.id}" value="${escapeHTML(c.price)}" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-pink-200/80 focus:outline-none focus:border-soft-pink text-xs sm:text-sm bg-white/90 text-kawaii-ink">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-blue mb-1">ลิงก์รูปภาพหลัก (URL)</label>
+                                <input type="text" id="admin-img-url-${c.id}" value="${escapeHTML(c.image)}" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-sky-200/80 focus:outline-none focus:border-soft-blue text-xs sm:text-sm bg-white/90 text-kawaii-muted">
+                            </div>
+
+                            <!-- รูปป้ายเช่า + ข้อความป้ายซ้าย -->
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-pink mb-1 truncate">รูปป้ายเช่า (ซ้าย)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="text" id="admin-sign-url-${c.id}" value="${escapeHTML(c.signImage || '')}" placeholder="ลิงก์ป้ายเช่า..." class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-pink-200/80 text-xs bg-white/90 text-kawaii-muted">
+                                    <label class="cursor-pointer flex-shrink-0 bg-pastel-pink/80 hover:bg-pastel-pink text-deep-pink px-2 py-1.5 rounded-xl text-xs font-medium border border-pink-200 transition">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleCharImageUpload(event, '${c.id}', 'signImage')">
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-pink mb-1 truncate">ข้อความป้ายซ้าย (เช่น ป้ายเช่า)</label>
+                                <input type="text" id="admin-sign-label-${c.id}" value="${escapeHTML(c.signLabel || 'ป้ายเช่า')}" class="w-full px-2.5 py-1.5 rounded-xl border border-pink-200/80 text-xs bg-white/90 text-kawaii-ink">
+                            </div>
+
+                            <!-- ข้อความป้ายรูป 1 & รูป 2 -->
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-blue mb-1 truncate">ข้อความป้ายรูป 1</label>
+                                <input type="text" id="admin-pic1-label-${c.id}" value="${escapeHTML(c.pic1Label || 'รูป 1')}" class="w-full px-2.5 py-1.5 rounded-xl border border-sky-200/80 text-xs bg-white/90 text-kawaii-ink">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-blue mb-1 truncate">ข้อความป้ายรูป 2</label>
+                                <input type="text" id="admin-pic2-label-${c.id}" value="${escapeHTML(c.pic2Label || 'รูป 2')}" class="w-full px-2.5 py-1.5 rounded-xl border border-sky-200/80 text-xs bg-white/90 text-kawaii-ink">
+                            </div>
+
+                            <!-- รูปชุดเพิ่มเติม (รูป 2) & รูปปฏิทินรูปที่ 2 -->
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-blue mb-1 truncate">รูปชุดเพิ่มเติม (รูป 2)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="text" id="admin-pic2-url-${c.id}" value="${escapeHTML(c.pic2Image || '')}" placeholder="ลิงก์รูป 2..." class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-sky-200/80 text-xs bg-white/90 text-kawaii-muted">
+                                    <label class="cursor-pointer flex-shrink-0 bg-pastel-blue/80 hover:bg-pastel-blue text-deep-blue px-2 py-1.5 rounded-xl text-xs font-medium border border-sky-200 transition">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleCharImageUpload(event, '${c.id}', 'pic2Image')">
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] sm:text-xs font-semibold text-deep-pink mb-1 truncate">รูปปฏิทิน 2 (อัปโหลด / URL)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="text" id="admin-cal2-url-${c.id}" value="${escapeHTML(c.calendarImage || '')}" placeholder="ลิงก์รูปปฏิทิน 2..." class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-pink-200/80 text-xs bg-white/90 text-kawaii-muted">
+                                    <label class="cursor-pointer flex-shrink-0 bg-pastel-pink/80 hover:bg-pastel-pink text-deep-pink px-2 py-1.5 rounded-xl text-xs font-medium border border-pink-200 transition">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleCharImageUpload(event, '${c.id}', 'calendarImage')">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-span-2">
+                                <label class="block text-[11px] sm:text-xs font-semibold text-kawaii-ink mb-1">รายละเอียดชุด (ไซส์ / สิ่งที่ได้)</label>
+                                <textarea id="admin-details-${c.id}" rows="2" class="w-full px-2.5 sm:px-3 py-1.5 rounded-xl border border-pink-200/80 text-xs sm:text-sm bg-white/90 text-kawaii-ink">${escapeHTML(c.details)}</textarea>
+                            </div>
+
+                            <!-- รูปเพิ่มเติมสูงสุด 5 รูป -->
+                            <div class="col-span-2 bg-pink-50/40 border border-pink-100 rounded-xl p-2.5 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-deep-pink flex items-center gap-1.5">
+                                        <i class="fa-regular fa-images"></i> รูปภาพเพิ่มเติม (${c.extraPhotos.length}/5 รูป)
+                                    </span>
+                                    ${c.extraPhotos.length < 5 ? `
+                                        <label class="cursor-pointer text-xs bg-soft-pink hover:bg-deep-pink text-white font-semibold px-3 py-1 rounded-full transition flex items-center gap-1 shadow-2xs">
+                                            <i class="fa-solid fa-plus"></i> เพิ่มรูปภาพ
+                                            <input type="file" accept="image/*" multiple class="hidden" onchange="handleAddExtraPhotosUpload(event, '${c.id}')">
+                                        </label>
+                                    ` : `<span class="text-[11px] font-medium text-emerald-500 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">เพิ่มครบ 5 รูปแล้ว</span>`}
+                                </div>
+                                ${c.extraPhotos.length > 0 ? `
+                                    <div class="grid grid-cols-5 gap-2 pt-1">
+                                        ${c.extraPhotos.map((pObj, pIdx) => `
+                                            <div class="relative group aspect-square rounded-xl overflow-hidden border border-pink-200 bg-white shadow-2xs">
+                                                <img src="${pObj.url}" alt="รูปเพิ่มเติม ${pIdx + 1}" class="w-full h-full object-cover">
+                                                <button type="button" onclick="removeExtraPhoto('${pObj.id}')" title="ลบรูปนี้"
+                                                    class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-400/90 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center shadow-xs cursor-pointer">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                                <span class="absolute bottom-0 inset-x-0 bg-pink-950/55 text-white text-[9px] text-center py-0.5">รูป ${pIdx + 1}</span>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ปฏิทินสำหรับแอดมินจิ้มเปลี่ยนสีและรายละเอียดรายวัน -->
+                    <div class="bg-white/95 p-3 rounded-xl border border-sky-200/80 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-kawaii font-bold text-deep-blue">
+                                <i class="fa-regular fa-calendar-days mr-1"></i>จิ้มเลือกวันในปฏิทิน (นับคิวสุทธิ: ${calculateCharacterQueueCount(c)} คิว)
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="changeAdminCalMonth(-1)" class="w-6 h-6 rounded-full bg-sky-50 hover:bg-pastel-blue text-deep-blue text-xs flex items-center justify-center cursor-pointer">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <span class="text-xs font-kawaii font-bold text-kawaii-ink px-1.5">${THAI_MONTHS_SHORT[adminCalMonth]} ${adminCalYear}</span>
+                                <button type="button" onclick="changeAdminCalMonth(1)" class="w-6 h-6 rounded-full bg-sky-50 hover:bg-pastel-blue text-deep-blue text-xs flex items-center justify-center cursor-pointer">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                        ${renderAdminCalendarGridHTML(c)}
+                    </div>
+                </div>
+            `).join('') || '<p class="text-xs text-kawaii-muted text-center py-6">ยังไม่มีตัวละครในคลัง กดปุ่ม "+ เพิ่มตัวละครใหม่" ด้านบนได้เลยค่ะ</p>';
+        }
+
+        function changeAdminCalMonth(delta) {
+            adminCalMonth += delta;
+            if (adminCalMonth < 0) {
+                adminCalMonth = 11;
+                adminCalYear -= 1;
+            } else if (adminCalMonth > 11) {
+                adminCalMonth = 0;
+                adminCalYear += 1;
+            }
+            loadAdminForms();
+        }
+
+        function renderAdminCalendarGridHTML(char) {
+            const daysHeader = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+            const firstDay = new Date(adminCalYear, adminCalMonth, 1).getDay();
+            const daysInMonth = new Date(adminCalYear, adminCalMonth + 1, 0).getDate();
+
+            const dayMap = {};
+            storeData.calendarDays
+                .filter(d => d.characterId === char.id)
+                .forEach(d => { dayMap[d.calDate] = d; });
+
+            let html = `<div class="grid grid-cols-7 gap-1 text-center text-[11px]">`;
+            html += daysHeader.map(d => `<div class="text-[10px] font-semibold text-kawaii-muted py-0.5">${d}</div>`).join('');
+            for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const isoDate = formatISODate(adminCalYear, adminCalMonth, d);
+                const rec = dayMap[isoDate];
+                const legend = rec && rec.legendId
+                    ? storeData.calendarLegends.find(l => l.id === rec.legendId)
+                    : null;
+
+                const styleAttr = legend
+                    ? `style="background-color: ${escapeHTML(legend.colorHex)}; color: ${escapeHTML(legend.textColorHex)};"`
+                    : '';
+                const cls = legend
+                    ? 'py-1.5 rounded-lg font-bold shadow-2xs cursor-pointer hover:opacity-90'
+                    : 'py-1.5 rounded-lg bg-pink-50/50 hover:bg-pastel-pink/50 text-kawaii-ink cursor-pointer';
+
+                html += `
+                    <button type="button" onclick="openAdminDayEditor('${char.id}', '${isoDate}')" ${styleAttr} class="${cls}">
+                        ${d}
+                    </button>
+                `;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        // เปิดหน้าต่างแก้สี/รายละเอียดของวันที่แอดมินคลิก
+        function openAdminDayEditor(charId, isoDate) {
+            editingDayCharId = charId;
+            editingDayDateStr = isoDate;
+
+            const rec = storeData.calendarDays.find(d => d.characterId === charId && d.calDate === isoDate);
+            editingDaySelectedLegendId = rec ? rec.legendId : (storeData.calendarLegends[0]?.id || null);
+
+            document.getElementById('adminDayEditorTitle').textContent = `ตั้งค่าวันที่ ${formatThaiDateLabel(isoDate)}`;
+            document.getElementById('adminDayNoteInput').value = rec ? (rec.note || '') : '';
+
+            renderAdminDayLegendChoices();
+
+            const modal = document.getElementById('adminDayEditorModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function selectAdminDayLegend(legendId) {
+            editingDaySelectedLegendId = legendId;
+            renderAdminDayLegendChoices();
+        }
+
+        function closeAdminDayEditor() {
+            const modal = document.getElementById('adminDayEditorModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            editingDayCharId = null;
+            editingDayDateStr = null;
+        }
+
+        async function saveAdminCalendarDay() {
+            if (!editingDayCharId || !editingDayDateStr) return;
+            const btn = document.getElementById('saveAdminDayBtn');
+            const noteVal = document.getElementById('adminDayNoteInput').value.trim();
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'กำลังบันทึก...';
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('character_calendar_days')
+                    .upsert({
+                        character_id: editingDayCharId,
+                        cal_date: editingDayDateStr,
+                        legend_id: editingDaySelectedLegendId,
+                        note: noteVal
+                    }, {
+                        onConflict: 'character_id,cal_date'
+                    });
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                closeAdminDayEditor();
+                showToast('บันทึกสถานะวันที่ในปฏิทินเรียบร้อยแล้ว!');
+            } catch (err) {
+                showToast('บันทึกไม่สำเร็จ: ' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'บันทึกวันนี้';
+                }
+            }
+        }
+
+        async function clearAdminCalendarDay() {
+            if (!editingDayCharId || !editingDayDateStr) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('character_calendar_days')
+                    .delete()
+                    .eq('character_id', editingDayCharId)
+                    .eq('cal_date', editingDayDateStr);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                closeAdminDayEditor();
+                showToast('รีเซ็ตวันดังกล่าวเป็นวันว่างแล้ว');
+            } catch (err) {
+                showToast('ล้างค่าไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        function renderAdminDayLegendChoices() {
+            const box = document.getElementById('adminDayLegendChoices');
+            if (!box) return;
+            const choicesHTML = storeData.calendarLegends.map(l => {
+                const isSelected = editingDaySelectedLegendId === l.id;
+                return `
+                    <div class="relative">
+                        <button type="button" onclick="selectAdminDayLegend('${l.id}')"
+                            class="w-full flex items-center gap-2 pl-3 pr-7 py-2 rounded-xl border-2 text-xs font-bold transition cursor-pointer ${isSelected ? 'border-deep-pink bg-pink-50/60 shadow-xs' : 'border-pink-100 bg-white hover:bg-pink-50/30'}">
+                            <span class="w-4 h-4 rounded-full flex-shrink-0 border border-black/10" style="background-color: ${escapeHTML(l.colorHex)};"></span>
+                            <span class="truncate text-kawaii-ink">${escapeHTML(l.label)}</span>
+                        </button>
+                        <button type="button" onclick="deleteLegendFromDayEditor('${l.id}', event)" title="ลบสีและข้อความนี้"
+                            class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-50 hover:bg-rose-500 text-rose-400 hover:text-white flex items-center justify-center text-[10px] transition cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const addBtnHTML = `
+                <button type="button" onclick="toggleQuickAddLegendForm()"
+                    class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-2 border-dashed border-soft-pink/80 bg-pink-50/40 hover:bg-pastel-pink/50 text-deep-pink text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>เพิ่มสี & ข้อความ</span>
+                </button>
+            `;
+
+            const quickFormHTML = `
+                <div id="quickAddLegendInDayBox" class="hidden col-span-2 bg-pink-50/60 border border-pink-200 rounded-2xl p-2.5 space-y-2 mt-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-kawaii font-bold text-deep-pink">เพิ่มสีและข้อความใหม่</span>
+                        <button type="button" onclick="toggleQuickAddLegendForm()" class="text-xs text-kawaii-muted hover:text-deep-pink cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="color" id="quickDayLegendColor" value="#C084FC" title="เลือกสีพื้นหลัง"
+                               class="w-9 h-8 rounded-lg border border-pink-200 bg-white cursor-pointer p-0.5 flex-shrink-0">
+                        <input type="color" id="quickDayLegendTextColor" value="#FFFFFF" title="เลือกสีตัวอักษร"
+                               class="w-9 h-8 rounded-lg border border-pink-200 bg-white cursor-pointer p-0.5 flex-shrink-0">
+                        <input type="text" id="quickDayLegendLabel" placeholder="ชื่อสถานะ เช่น ติดงาน, ส่งซัก..."
+                               class="flex-grow min-w-0 px-2.5 py-1.5 rounded-xl border border-pink-200 text-xs bg-white text-kawaii-ink focus:outline-none focus:border-soft-pink">
+                        <button type="button" onclick="saveQuickLegendFromDayEditor()"
+                                class="flex-shrink-0 bg-soft-pink hover:bg-deep-pink text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                            เพิ่ม
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            box.innerHTML = choicesHTML + addBtnHTML + quickFormHTML;
+        }
+
+        async function deleteLegendFromDayEditor(legendId, event) {
+            if (event) event.stopPropagation();
+            try {
+                const { error } = await supabaseClient
+                    .from('calendar_legends')
+                    .delete()
+                    .eq('id', legendId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                if (editingDaySelectedLegendId === legendId) {
+                    editingDaySelectedLegendId = storeData.calendarLegends[0]?.id || null;
+                }
+                renderAdminDayLegendChoices();
+                renderFrontend();
+                showToast('ลบสีและข้อความเรียบร้อยแล้ว');
+            } catch (err) {
+                showToast('ลบไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        function toggleQuickAddLegendForm() {
+            const formBox = document.getElementById('quickAddLegendInDayBox');
+            if (!formBox) return;
+            formBox.classList.toggle('hidden');
+            if (!formBox.classList.contains('hidden')) {
+                const input = document.getElementById('quickDayLegendLabel');
+                if (input) input.focus();
+            }
+        }
+
+        async function saveQuickLegendFromDayEditor() {
+            const labelEl = document.getElementById('quickDayLegendLabel');
+            const colorEl = document.getElementById('quickDayLegendColor');
+            const textColorEl = document.getElementById('quickDayLegendTextColor');
+            const label = (labelEl?.value || '').trim();
+            const colorHex = colorEl?.value || '#C084FC';
+            const textColorHex = textColorEl?.value || '#FFFFFF';
+
+            if (!label) {
+                showToast('กรุณากรอกชื่อสถานะก่อนเพิ่ม');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('calendar_legends')
+                    .insert({
+                        label,
+                        color_hex: colorHex,
+                        text_color_hex: textColorHex,
+                        sort_order: storeData.calendarLegends.length + 1
+                    })
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                if (data && data.id) {
+                    editingDaySelectedLegendId = data.id;
+                }
+                renderAdminDayLegendChoices();
+                renderFrontend();
+                showToast(`เพิ่ม "${label}" และเลือกให้วันนี้เรียบร้อยแล้ว!`);
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        async function confirmCharacterCard(charId) {
+            try {
+                const nameVal = document.getElementById(`admin-name-${charId}`).value.trim();
+                const fandomVal = document.getElementById(`admin-fandom-${charId}`).value;
+                const priceVal = document.getElementById(`admin-price-${charId}`).value.trim();
+                const imgVal = document.getElementById(`admin-img-url-${charId}`).value.trim();
+                const signVal = document.getElementById(`admin-sign-url-${charId}`).value.trim();
+                const pic2Val = document.getElementById(`admin-pic2-url-${charId}`).value.trim();
+                const cal2Val = document.getElementById(`admin-cal2-url-${charId}`).value.trim();
+                const signLblVal = document.getElementById(`admin-sign-label-${charId}`).value.trim() || 'ป้ายเช่า';
+                const pic1LblVal = document.getElementById(`admin-pic1-label-${charId}`).value.trim() || 'รูป 1';
+                const pic2LblVal = document.getElementById(`admin-pic2-label-${charId}`).value.trim() || 'รูป 2';
+                const detailsVal = document.getElementById(`admin-details-${charId}`).value.trim();
+
+                const { error } = await supabaseClient
+                    .from('characters')
+                    .update({
+                        name: nameVal || 'ไม่มีชื่อชุด',
+                        fandom_id: fandomVal,
+                        price_label: priceVal,
+                        image_url: imgVal,
+                        sign_image_url: signVal,
+                        pic2_image_url: pic2Val,
+                        calendar_image_url: cal2Val,
+                        sign_label: signLblVal,
+                        pic1_label: pic1LblVal,
+                        pic2_label: pic2LblVal,
+                        details: detailsVal
+                    })
+                    .eq('id', charId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast(`บันทึกข้อมูล "${nameVal}" ขึ้นฐานข้อมูลเรียบร้อยแล้ว!`);
+            } catch (err) {
+                showToast('บันทึกไม่สำเร็จ: ' + err.message);
+            }
+        }
+
+        async function addNewCharacter() {
+            if (storeData.fandoms.length === 0) {
+                showToast('กรุณาสร้างหมวดหมู่ด้อมอย่างน้อย 1 ด้อมก่อนนะคะ');
+                switchAdminTab('fandoms');
+                return;
+            }
+            try {
+                const { error } = await supabaseClient
+                    .from('characters')
+                    .insert({
+                        fandom_id: storeData.fandoms[0].id,
+                        name: 'ตัวละครใหม่',
+                        price_label: 'T450 / P550',
+                        image_url: 'https://placehold.co/400x530/FFE4EC/E86A8A?text=New+Character',
+                        sign_label: 'ป้ายเช่า',
+                        pic1_label: 'รูป 1',
+                        pic2_label: 'รูป 2',
+                        details: 'ไซส์ M สิ่งที่ได้: ชุด + วิก',
+                        sort_order: storeData.characters.length
+                    });
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('เพิ่มตัวละครใหม่เรียบร้อยแล้ว');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        async function deleteCharacter(charId) {
+            try {
+                const { error } = await supabaseClient
+                    .from('characters')
+                    .delete()
+                    .eq('id', charId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('ลบตัวละครเรียบร้อยแล้ว');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        // จัดการหมวดหมู่ด้อม
+        async function addNewFandom() {
+            const input = document.getElementById('newFandomName');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('กรุณากรอกชื่อด้อมก่อนเพิ่ม');
+                return;
+            }
+            try {
+                const { error } = await supabaseClient
+                    .from('fandoms')
+                    .insert({
+                        name,
+                        sort_order: storeData.fandoms.length
+                    });
+
+                if (error) throw error;
+
+                input.value = '';
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('เพิ่มหมวดหมู่ด้อมเรียบร้อย');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        async function updateFandomName(fandomId, newName) {
+            if (!newName.trim()) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('fandoms')
+                    .update({ name: newName.trim() })
+                    .eq('id', fandomId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                showToast('อัปเดตชื่อด้อมแล้ว');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        async function deleteFandom(fandomId) {
+            try {
+                const { error } = await supabaseClient
+                    .from('fandoms')
+                    .delete()
+                    .eq('id', fandomId);
+
+                if (error) throw error;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('ลบหมวดหมู่เรียบร้อย');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        // เติมข้อมูลตัวอย่างเริ่มต้นกรณีฐานข้อมูลยังว่าง
+        async function seedInitialSampleData() {
+            if (storeData.fandoms.length > 0) {
+                showToast('ในฐานข้อมูลมีข้อมูลอยู่แล้วค่ะ');
+                return;
+            }
+            try {
+                showToast('กำลังเติมข้อมูลตัวอย่าง...');
+                const { data: insertedFandoms, error: fErr } = await supabaseClient
+                    .from('fandoms')
+                    .insert([
+                        { name: 'Wuthering Waves', sort_order: 1 },
+                        { name: 'RoV : Arena of Valor', sort_order: 2 }
+                    ])
+                    .select();
+
+                if (fErr) throw fErr;
+
+                const f1 = insertedFandoms[0].id;
+                const f2 = insertedFandoms[1].id;
+
+                const { error: cErr } = await supabaseClient
+                    .from('characters')
+                    .insert([
+                        {
+                            fandom_id: f1,
+                            name: 'ตัวละครตัวอย่าง 1',
+                            price_label: 'T450 / P550',
+                            image_url: 'https://placehold.co/400x530/FFE4EC/E86A8A?text=Sample+1',
+                            sign_label: 'ป้ายเช่า',
+                            pic1_label: 'รูป 1',
+                            pic2_label: 'รูป 2',
+                            details: 'ไซส์ M สิ่งที่ได้: ชุด + วิก',
+                            sort_order: 1
+                        },
+                        {
+                            fandom_id: f2,
+                            name: 'ตัวละครตัวอย่าง 2',
+                            price_label: 'T400 / P500',
+                            image_url: 'https://placehold.co/400x530/E0F4FF/5B9BD5?text=Sample+2',
+                            sign_label: 'ป้ายเช่า',
+                            pic1_label: 'รูป 1',
+                            pic2_label: 'รูป 2',
+                            details: 'ไซส์ S-M สิ่งที่ได้: ชุดครบเซ็ต + วิก',
+                            sort_order: 2
+                        }
+                    ]);
+
+                if (cErr) throw cErr;
+
+                await fetchStoreDataFromSupabase();
+                renderFrontend();
+                loadAdminForms();
+                showToast('เติมข้อมูลตัวอย่างเรียบร้อยแล้ว!');
+            } catch (err) {
+                showToast(err.message);
+            }
+        }
+
+        // ==========================================
+        // 9. Utility Functions & Splash Screen
+        // ==========================================
+        function copyText(text, successMessage) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMessage || 'คัดลอกเรียบร้อย!');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกด้วยตนเอง');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdownWrapper = document.getElementById('charDropdownWrapper');
+            if (dropdownWrapper && !dropdownWrapper.contains(e.target)) {
+                closeCharDropdown();
+            }
+            const calPopover = document.getElementById('calendarPickerPopover');
+            const calBtn = document.getElementById('modalCalendarMonthBtn');
+            if (calPopover && !calPopover.contains(e.target) && calBtn && !calBtn.contains(e.target)) {
+                calPopover.classList.add('hidden');
+            }
+        });
+
+        let splashDismissed = false;
+        let slowNetworkTimer = null;
+        let failsafeTimer = null;
+        let progressRafId = null;
+
+        function updateSplashProgress(percent, statusMessage) {
+            const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+            const bar = document.getElementById('splashProgressBar');
+            const pctText = document.getElementById('splashPercentText');
+            const statusEl = document.getElementById('splashStatusText');
+            if (bar) bar.style.width = safePercent + '%';
+            if (pctText) pctText.textContent = safePercent + '%';
+            if (statusEl && statusMessage) statusEl.textContent = statusMessage;
+        }
+
+        function hideSplashScreen() {
+            if (splashDismissed) return;
+            splashDismissed = true;
+            clearTimeout(slowNetworkTimer);
+            clearTimeout(failsafeTimer);
+            if (progressRafId) cancelAnimationFrame(progressRafId);
+            const splash = document.getElementById('splashScreen');
+            if (splash) {
+                splash.classList.add('splash-hidden');
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 480);
+            }
+        }
+
+        function showSplashError(message) {
+            clearTimeout(slowNetworkTimer);
+            clearTimeout(failsafeTimer);
+            if (progressRafId) cancelAnimationFrame(progressRafId);
+            const progressBox = document.getElementById('splashProgressBox');
+            const errorBox = document.getElementById('splashErrorBox');
+            const errorText = document.getElementById('splashErrorText');
+            if (progressBox) progressBox.classList.add('hidden');
+            if (errorText && message) errorText.textContent = message;
+            if (errorBox) errorBox.classList.remove('hidden');
+        }
+
+        async function runInitialBootSequence() {
+            const splash = document.getElementById('splashScreen');
+            const progressBox = document.getElementById('splashProgressBox');
+            const errorBox = document.getElementById('splashErrorBox');
+            const slowHint = document.getElementById('splashSlowHint');
+
+            if (splash) {
+                splash.style.display = 'flex';
+                splash.classList.remove('splash-hidden');
+            }
+            if (progressBox) progressBox.classList.remove('hidden');
+            if (errorBox) errorBox.classList.add('hidden');
+            if (slowHint) slowHint.classList.add('hidden');
+            if (progressRafId) cancelAnimationFrame(progressRafId);
+
+            const bootStartTime = Date.now();
+            const minDisplayDuration = 3200;
+            let dataReady = false;
+            let hasError = false;
+
+            slowNetworkTimer = setTimeout(() => {
+                if (!splashDismissed && slowHint) slowHint.classList.remove('hidden');
+            }, 5000);
+
+            failsafeTimer = setTimeout(() => {
+                if (!splashDismissed && !hasError) {
+                    hasError = true;
+                    showSplashError('การเชื่อมต่อฐานข้อมูลใช้เวลานานกว่าปกติ กรุณากดลองใหม่อีกครั้งนะคะ');
+                }
+            }, 15000);
+
+            const tickProgress = () => {
+                if (splashDismissed || hasError) return;
+                const elapsed = Date.now() - bootStartTime;
+                const timeRatio = Math.min(1, elapsed / minDisplayDuration);
+                const maxAllowed = dataReady ? 100 : 88;
+                const targetPercent = Math.min(maxAllowed, Math.round(timeRatio * 100));
+
+                let statusMsg = 'ยินดีต้อนรับน้า ♡';
+                if (targetPercent >= 70) statusMsg = 'ใกล้พร้อมแล้วค่ะ ✨';
+                else if (targetPercent >= 35) statusMsg = 'กำลังเตรียมร้านให้นะคะ...';
+
+                updateSplashProgress(targetPercent, statusMsg);
+
+                if (dataReady && elapsed >= minDisplayDuration) {
+                    updateSplashProgress(100, 'พร้อมใช้งานแล้วค่ะ ✨');
+                    setTimeout(hideSplashScreen, 150);
+                } else {
+                    progressRafId = requestAnimationFrame(tickProgress);
+                }
+            };
+
+            updateSplashProgress(0, 'ยินดีต้อนรับน้า ♡');
+            progressRafId = requestAnimationFrame(tickProgress);
+
+            try {
+                await Promise.all([
+                    refreshAuthSession(),
+                    fetchStoreDataFromSupabase()
+                ]);
+
+                const splashLogo = document.getElementById('splashLogoImg');
+                if (splashLogo && storeData.logoUrl) {
+                    splashLogo.src = storeData.logoUrl;
+                }
+
+                renderFrontend();
+                dataReady = true;
+            } catch (err) {
+                hasError = true;
+                showSplashError('ไม่สามารถโหลดข้อมูลจากฐานข้อมูลได้: ' + (err.message || 'กรุณาลองใหม่อีกครั้ง'));
+            }
+        }
+
+        function retryInitialLoad() {
+            splashDismissed = false;
+            runInitialBootSequence();
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', () => {
+                runInitialBootSequence();
+            });
+        } else {
+            runInitialBootSequence();
+        }
+    </script>
+</body>
+</html>
